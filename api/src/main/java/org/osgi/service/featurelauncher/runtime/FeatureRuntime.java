@@ -168,10 +168,13 @@ public interface FeatureRuntime extends ArtifactRepositoryFactory {
 		 * merge operations that are required to complete the operation
 		 * <p>
 		 * Calling this method again replaces the previously set strategy.
-		 * Passing <code>null</code> removes a previously set strategy.
+		 * If no strategy is set then
+		 * {@link RuntimeMerges#preferExistingBundles()} is used. Passing
+		 * <code>null</code> removes a previously set strategy, so that this
+		 * default applies again.
 		 * 
-		 * @param merge the bundle merge strategy to use, or <code>null</code> to remove
-		 *            the current strategy
+		 * @param merge the bundle merge strategy to use, or <code>null</code> to
+		 *            restore the default
 		 * @return <code>this</code>
 		 * @throws IllegalStateException if the builder has been completed
 		 */
@@ -183,10 +186,13 @@ public interface FeatureRuntime extends ArtifactRepositoryFactory {
 		 * operation
 		 * <p>
 		 * Calling this method again replaces the previously set strategy.
-		 * Passing <code>null</code> removes a previously set strategy.
+		 * If no strategy is set then
+		 * {@link RuntimeMerges#replaceExistingProperties()} is used. Passing
+		 * <code>null</code> removes a previously set strategy, so that this
+		 * default applies again.
 		 * 
-		 * @param merge the configuration merge strategy to use, or <code>null</code>
-		 *            to remove the current strategy
+		 * @param merge the configuration merge strategy to use, or
+		 *            <code>null</code> to restore the default
 		 * @return <code>this</code>
 		 * @throws IllegalStateException if the builder has been completed
 		 */
