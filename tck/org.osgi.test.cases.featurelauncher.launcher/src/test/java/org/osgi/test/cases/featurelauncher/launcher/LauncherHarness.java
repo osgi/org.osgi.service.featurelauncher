@@ -55,17 +55,21 @@ final class LauncherHarness {
 	/** The result of running the command */
 	static final class Result {
 		final int		exit;
+		/** The standard output of the process */
 		final String	output;
+		/** The standard error of the process */
+		final String	error;
 		/** True if the process was killed because it ran too long */
 		final boolean	timedOut;
 
-		Result(int exit, String output) {
-			this(exit, output, false);
+		Result(int exit, String output, String error) {
+			this(exit, output, error, false);
 		}
 
-		Result(int exit, String output, boolean timedOut) {
+		Result(int exit, String output, String error, boolean timedOut) {
 			this.exit = exit;
 			this.output = output;
+			this.error = error;
 			this.timedOut = timedOut;
 		}
 
@@ -90,7 +94,7 @@ final class LauncherHarness {
 
 		@Override
 		public String toString() {
-			return "exit " + exit + "\n" + output;
+			return "exit " + exit + "\n" + output + "\nstderr:\n" + error;
 		}
 	}
 
@@ -197,18 +201,24 @@ final class LauncherHarness {
 		}
 
 		Path log = Files.createTempFile(root, "launcher", ".log");
+		Path errorLog = Files.createTempFile(root, "launcher", ".err");
 		Process process = new ProcessBuilder(command).directory(root.toFile())
-				.redirectErrorStream(true)
 				.redirectOutput(log.toFile())
+				.redirectError(errorLog.toFile())
 				.start();
 		if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
 			process.destroyForcibly().waitFor();
 			return new Result(-1, "TIMED OUT after " + TIMEOUT_SECONDS
 					+ " seconds\n" + new String(Files.readAllBytes(log),
-							StandardCharsets.UTF_8), true);
+							StandardCharsets.UTF_8),
+					new String(Files.readAllBytes(errorLog),
+							StandardCharsets.UTF_8),
+					true);
 		}
 		return new Result(process.exitValue(),
-				new String(Files.readAllBytes(log), StandardCharsets.UTF_8));
+				new String(Files.readAllBytes(log), StandardCharsets.UTF_8),
+				new String(Files.readAllBytes(errorLog),
+						StandardCharsets.UTF_8));
 	}
 
 	/** A Feature that runs in the framework and records what it sees */
