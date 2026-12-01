@@ -56,10 +56,17 @@ final class LauncherHarness {
 	static final class Result {
 		final int		exit;
 		final String	output;
+		/** True if the process was killed because it ran too long */
+		final boolean	timedOut;
 
 		Result(int exit, String output) {
+			this(exit, output, false);
+		}
+
+		Result(int exit, String output, boolean timedOut) {
 			this.exit = exit;
 			this.output = output;
+			this.timedOut = timedOut;
 		}
 
 		/** The values after <code>prefix</code> on the lines starting with it */
@@ -198,7 +205,7 @@ final class LauncherHarness {
 			process.destroyForcibly().waitFor();
 			return new Result(-1, "TIMED OUT after " + TIMEOUT_SECONDS
 					+ " seconds\n" + new String(Files.readAllBytes(log),
-							StandardCharsets.UTF_8));
+							StandardCharsets.UTF_8), true);
 		}
 		return new Result(process.exitValue(),
 				new String(Files.readAllBytes(log), StandardCharsets.UTF_8));
