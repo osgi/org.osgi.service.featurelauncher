@@ -86,7 +86,6 @@ public class LauncherCliTest {
 	class FeatureVariables {
 
 		@Test
-		@Disabled("The reference launcher ignores -v overrides in the launch properties")
 		@DisplayName("160.3.2: an override replaces the default of a variable")
 		void variableOverridesAreApplied() throws Exception {
 			FeatureBuilder feature = oneBundle()
@@ -104,7 +103,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher does not apply -v to a variable with no default")
 		@DisplayName("160.3.2: a variable with no default must be provided")
 		void variableWithoutDefaultMustBeProvided() throws Exception {
 			FeatureBuilder feature = oneBundle().variable("required", null)
@@ -195,6 +193,8 @@ public class LauncherCliTest {
 			Result result = launch(new FeatureBuilder()
 					.bundle("tck.not.installed", null).json());
 			assertFailed(result);
+			assertThat(result.exit).isNotEqualTo(2);
+			assertThat(result.error).isNotEmpty();
 			assertThat(result.lines("TCK-START ")).isEmpty();
 		}
 	}
@@ -223,7 +223,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher accepts a non-scalar framework property")
 		@DisplayName("160.4.2.1: a non-scalar value fails the launch")
 		void nonScalarFrameworkPropertyFailsTheLaunch() throws Exception {
 			assertThat(launch(oneBundle()
@@ -235,14 +234,13 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher does not split comma separated pairs for the -l option")
 		@DisplayName("160.4.2.1, 160.4.2.4: -l properties override those of the feature")
 		void commandLinePropertiesOverrideTheFeature() throws Exception {
 			FeatureBuilder feature = oneBundle()
 					.launchProperty("tck.text", "\"from-feature\"");
 			String json = feature.json("tck.text", "tck.extra");
-			Result result = launch(json, "-l",
-					"tck.text=from-cli,tck.extra=added");
+			Result result = launch(json, "-l", "tck.text=from-cli", "-l",
+					"tck.extra=added");
 			assertThat(result.exit).as(result.toString()).isZero();
 			assertThat(result.property("tck.text")).isEqualTo("from-cli");
 			assertThat(result.property("tck.extra")).isEqualTo("added");
@@ -280,10 +278,13 @@ public class LauncherCliTest {
 
 			Result result = harness.run("-f", file, file);
 			assertFailed(result);
+			assertThat(result.exit).as(result.toString()).isEqualTo(2);
+			assertThat(result.error).isNotEmpty();
 			assertThat(result.lines("TCK-START ")).isEmpty();
 		}
 
 		@Test
+		@Disabled("The reference launcher does not reject an unconvertible value with exit status 2 (pull request 66)")
 		@DisplayName("160.4.2.4: a value that cannot be converted is rejected")
 		void unconvertibleConfigurationValueIsRejected() throws Exception {
 			String json = oneBundle().json();
@@ -293,6 +294,8 @@ public class LauncherCliTest {
 			Result result = launch(json,
 					"-c", "configuration.timeout=notanumber");
 			assertFailed(result);
+			assertThat(result.exit).as(result.toString()).isEqualTo(2);
+			assertThat(result.error).isNotEmpty();
 		}
 
 		@Test
@@ -306,13 +309,155 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher does not remove the backslash escape (pull request 66)")
-		@DisplayName("160.4.2.4: a backslash escapes a comma in a value")
-		void escapedCommaIsPartOfTheValue() throws Exception {
-			String json = oneBundle().json("tck.list");
-			Result result = launch(json, "-l", "tck.list=a\\,b");
+		@DisplayName("160.4.2.4: the first equals sign ends the key and the rest is the value")
+		void firstEqualsSignSplitsThePair() throws Exception {
+			String json = oneBundle().json("tck.eq", "tck.comma", "tck.empty");
+			Result result = launch(json, "-l", "tck.eq=a=b", "-l",
+					"tck.comma=a,b", "-l", "tck.empty=");
 			assertThat(result.exit).as(result.toString()).isZero();
-			assertThat(result.property("tck.list")).isEqualTo("a,b");
+			assertThat(result.property("tck.eq")).isEqualTo("a=b");
+			assertThat(result.property("tck.comma")).isEqualTo("a,b");
+			assertThat(result.property("tck.empty")).isEmpty();
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: backslashes and quotation marks in a value are literal")
+		void backslashesAndQuotesAreLiteral() throws Exception {
+			String json = oneBundle().json("tck.path", "tck.trailing",
+					"tck.quoted", "tck.escape");
+			Result result = launch(json, "-l", "tck.path=C:\\dir\\sub", "-l",
+					"tck.trailing=C:\\dir\\", "-l", "tck.quoted=\"x\"", "-l",
+					"tck.escape=a\\,b");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.property("tck.path")).isEqualTo("C:\\dir\\sub");
+			assertThat(result.property("tck.trailing")).isEqualTo("C:\\dir\\");
+			assertThat(result.property("tck.quoted")).isEqualTo("\"x\"");
+			assertThat(result.property("tck.escape")).isEqualTo("a\\,b");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: the last occurrence of a key takes precedence")
+		void lastOccurrenceOfAKeyWins() throws Exception {
+			Result result = launch(oneBundle().json("tck.a"), "-l", "tck.a=1",
+					"-l", "tck.a=2");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.property("tck.a")).isEqualTo("2");
+		}
+
+		@Test
+		@Disabled("The reference launcher does not reject an empty key (pull request 66)")
+		@DisplayName("160.4.2.4: a value without an equals sign or with an empty key is invalid")
+		void missingEqualsSignOrEmptyKeyIsInvalid() throws Exception {
+			String json = oneBundle().json();
+			assertThat(launch(json, "-l", "tck.a=1").exit).isZero();
+
+			for (String option : Arrays.asList("-l", "-v", "-c")) {
+				for (String bad : Arrays.asList("novalue", "=value")) {
+					Result result = launch(json, option, bad);
+					assertThat(result.exit).as(option + " " + bad + "\n" + result)
+							.isEqualTo(2);
+					assertThat(result.error).isNotEmpty();
+					assertThat(result.lines("TCK-START ")).isEmpty();
+				}
+			}
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: a long option accepts an equals sign before its value")
+		void longOptionAcceptsEqualsSign() throws Exception {
+			Result result = launch(oneBundle().json("tck.a"),
+					"--launch-property=tck.a=1=2");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.property("tck.a")).isEqualTo("1=2");
+		}
+
+		@Test
+		@Disabled("The reference launcher does not convert -v values to the type of the default (pull request 66)")
+		@DisplayName("160.4.2.4: a variable takes the type of its default and a null default is a String")
+		void variableTakesTheTypeOfItsDefault() throws Exception {
+			FeatureBuilder feature = oneBundle().variable("text", "\"x\"")
+					.variable("flag", "false").variable("count", "5")
+					.variable("required", null)
+					.launchProperty("tck.text", "\"${text}\"")
+					.launchProperty("tck.flag", "\"${flag}\"")
+					.launchProperty("tck.count", "\"${count}\"")
+					.launchProperty("tck.required", "\"${required}\"");
+			String json = feature.json("tck.text", "tck.flag", "tck.count",
+					"tck.required");
+
+			Result valid = launch(json, "-v", "text=007", "-v", "flag=true",
+					"-v", "count=6", "-v", "required=yes");
+			assertThat(valid.exit).as(valid.toString()).isZero();
+			assertThat(valid.property("tck.text")).isEqualTo("007");
+			assertThat(valid.property("tck.flag")).isEqualTo("true");
+			assertThat(valid.property("tck.count")).isEqualTo("6");
+			assertThat(valid.property("tck.required")).isEqualTo("yes");
+
+			for (String bad : Arrays.asList("flag=yes", "flag=TRUE", "flag=",
+					"count=six", "count=0x10", "count=", "count=+1")) {
+				Result result = launch(json, "-v", "required=given", "-v",
+						bad);
+				assertThat(result.exit).as(bad + "\n" + result).isEqualTo(2);
+				assertThat(result.error).isNotEmpty();
+				assertThat(result.lines("TCK-START ")).isEmpty();
+			}
+		}
+
+		@Test
+		@Disabled("The reference launcher does not convert repository properties to their documented type (pull request 66)")
+		@DisplayName("160.4.2.4: a repository property takes its documented type")
+		void repositoryPropertiesTakeTheirDocumentedType() throws Exception {
+			String json = oneBundle().json();
+			String repo = harness.repositoryUri();
+			Result valid = launch(json, "-a", repo + ",snapshot=false", "-a",
+					repo + ",release=true");
+			assertThat(valid.exit).as(valid.toString()).isZero();
+			assertThat(valid.lines("TCK-START ")).hasSize(1);
+
+			Result invalid = launch(json, "-a", repo + ",snapshot=yes");
+			assertThat(invalid.exit).as(invalid.toString()).isEqualTo(2);
+			assertThat(invalid.error).isNotEmpty();
+			assertThat(invalid.lines("TCK-START ")).isEmpty();
+		}
+
+		@Test
+		@Disabled("The reference launcher splits a repository property value at commas (pull request 66)")
+		@DisplayName("160.4.2.4: a repository property value may contain commas and a URI needs a comma written as %2C")
+		void repositoryPropertyValueMayContainCommas() throws Exception {
+			String json = oneBundle().json();
+			String repo = harness.repositoryUri();
+			Result result = launch(json, "-a", repo + ",name=one,two");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).hasSize(1);
+
+			for (String bad : Arrays.asList(",name=x", repo + ",name",
+					repo + ",=x")) {
+				Result invalid = launch(json, "-a", bad);
+				assertThat(invalid.exit).as(bad + "\n" + invalid).isEqualTo(2);
+				assertThat(invalid.error).isNotEmpty();
+			}
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: repeating -a with the same URI adds properties and no repository")
+		void repeatedRepositoryUriAddsNoRepository() throws Exception {
+			Result result = launch(oneBundle().json(), "-a",
+					harness.repositoryUri() + ",name=first", "-a",
+					harness.repositoryUri() + ",name=second");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).hasSize(1);
+		}
+
+		@Test
+		@Disabled("The reference launcher does not wait for a framework restarted after STOPPED_UPDATE (pull request 66)")
+		@DisplayName("160.4.2.4: a framework that stops for an update is waited for until it stops again")
+		void updateRestartIsWaitedFor() throws Exception {
+			FeatureBuilder feature = oneBundle().launchProperty("tck.restart",
+					"\"yes\"");
+			Result result = launch(feature.json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			// Once for the first start and once after the restart
+			assertThat(result.lines("TCK-START ")).hasSize(2);
 		}
 	}
 

@@ -32,7 +32,9 @@ import org.osgi.framework.startlevel.BundleStartLevel;
  * Framework properties control the behaviour: <code>tck.report</code> is a
  * comma separated list of framework properties to report and
  * <code>tck.stopper</code> is the symbolic name of the bundle that stops the
- * framework.
+ * framework. If <code>tck.restart</code> is also set the stopper first updates
+ * the system bundle, so the framework stops and restarts, and stops the
+ * framework when it starts again.
  */
 public class RecorderActivator implements BundleActivator {
 
@@ -51,7 +53,22 @@ public class RecorderActivator implements BundleActivator {
 			}
 		}
 
-		if (self.getSymbolicName().equals(ctx.getProperty("tck.stopper"))) {
+		boolean restart = self.getSymbolicName()
+				.equals(ctx.getProperty("tck.stopper"))
+				&& ctx.getProperty("tck.restart") != null
+				&& System.getProperty("tck.restarted") == null;
+		if (restart) {
+			// The JVM outlives the framework, so this marks the first start
+			System.setProperty("tck.restarted", "true");
+			Thread updater = new Thread(() -> {
+				try {
+					ctx.getBundle(0).update();
+				} catch (Exception e) {
+					e.printStackTrace();
+				}
+			}, "tck-updater");
+			updater.start();
+		} else if (self.getSymbolicName().equals(ctx.getProperty("tck.stopper"))) {
 			// Stopping inside start() would deadlock the framework
 			Thread stopper = new Thread(() -> {
 				try {
