@@ -959,7 +959,8 @@ fw.waitForStop(0);
         and <code>-c</code> takes one value, and may be repeated to supply more than one. For <code>-e</code>,
         <code>-l</code>, <code>-v</code> and <code>-c</code> the value is a key and a value separated by the first
         equals sign. The value is everything after that equals sign, including any further equals signs,
-        commas, backslashes and quotation marks. The value for <code>-a</code> is a URI, optionally followed by a
+        commas, backslashes and quotation marks. A key must not contain an equals sign, and a key that does
+        contain one can only be given in the Feature JSON. The value for <code>-a</code> is a URI, optionally followed by a
         comma and one key and value pair in the same form. A comma that is part of the URI must be written as
         <code>%2C</code>. Repeating <code>-a</code> with the same URI supplies further properties for the same
         artifact repository and does not add another repository. If the same key is supplied more than once for an
