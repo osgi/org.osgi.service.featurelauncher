@@ -43,8 +43,10 @@ public interface FeatureLauncher extends ArtifactRepositoryFactory {
 	 * Begin launching a framework instance based on the supplied feature
 	 * 
 	 * @param feature the feature to launch
-	 * @return A running framework instance.
-	 * @throws LaunchException
+	 * @return A {@link LaunchBuilder} for configuring the launch of a framework
+	 *         containing this feature. Launch failures are reported by
+	 *         {@link LaunchBuilder#launchFramework()} using a
+	 *         {@link LaunchException}
 	 */
 	LaunchBuilder launch(Feature feature);
 
@@ -52,8 +54,10 @@ public interface FeatureLauncher extends ArtifactRepositoryFactory {
 	 * Begin launching a framework instance based on the supplied feature JSON
 	 * 
 	 * @param jsonReader a {@link Reader} for the input Feature JSON
-	 * @return A running framework instance.
-	 * @throws LaunchException
+	 * @return A {@link LaunchBuilder} for configuring the launch of a framework
+	 *         containing this feature. Launch failures are reported by
+	 *         {@link LaunchBuilder#launchFramework()} using a
+	 *         {@link LaunchException}
 	 */
 	LaunchBuilder launch(Reader jsonReader);
 
@@ -105,11 +109,14 @@ public interface FeatureLauncher extends ArtifactRepositoryFactory {
 
 		/**
 		 * Configure this {@link LaunchBuilder} with the supplied Framework
-		 * Launch Properties.
+		 * Launch Properties. These take precedence over any Framework Launch
+		 * Properties defined by the feature.
 		 * 
 		 * @param frameworkProps the launch properties to use when starting the
 		 *            framework. All framework properties must have
-		 *            <code>String</code> keys and <code>String</code> values.
+		 *            <code>String</code> keys. The values must be
+		 *            <code>String</code>, or <code>null</code> to remove a
+		 *            property that is defined by the feature.
 		 * @return <code>this</code>
 		 * @throws IllegalStateException if the builder has been launched
 		 */
