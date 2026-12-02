@@ -18,6 +18,7 @@
 
 package org.osgi.test.cases.featurelauncher.launcher;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.Attributes;
+import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 import java.util.zip.ZipEntry;
@@ -51,6 +53,7 @@ final class LauncherHarness {
 
 	private final Path	root;
 	private final Path	repo;
+	private final List<Path>	classpath	= new ArrayList<>();
 
 	/** The result of running the command */
 	static final class Result {
@@ -149,6 +152,26 @@ final class LauncherHarness {
 		return repository.toUri().toString().replace(",", "%2C");
 	}
 
+	/**
+	 * Puts the directory or JAR on the class path of the launcher, which is
+	 * where the decorators and extension handlers that are named on the
+	 * command line are loaded from
+	 */
+	void addToClasspath(Class<?> type) throws IOException {
+		try {
+			classpath.add(Paths.get(type.getProtectionDomain().getCodeSource()
+					.getLocation().toURI()));
+		} catch (Exception e) {
+			throw new IOException(e);
+		}
+	}
+
+	private static String mainClass(Path launcher) throws IOException {
+		try (JarFile jar = new JarFile(launcher.toFile())) {
+			return jar.getManifest().getMainAttributes().getValue("Main-Class");
+		}
+	}
+
 	/** Installs a bundle as <code>tck:&lt;name&gt;:1.0.0</code> */
 	void installBundle(String name) throws IOException {
 		installBundle(repo, name);
@@ -215,8 +238,18 @@ final class LauncherHarness {
 		List<String> command = new ArrayList<>();
 		command.add(Paths.get(System.getProperty("java.home"), "bin", "java")
 				.toString());
-		command.add("-jar");
-		command.add(launcherJar().toString());
+		if (classpath.isEmpty()) {
+			command.add("-jar");
+			command.add(launcherJar().toString());
+		} else {
+			StringBuilder path = new StringBuilder(launcherJar().toString());
+			for (Path entry : classpath) {
+				path.append(File.pathSeparator).append(entry);
+			}
+			command.add("-cp");
+			command.add(path.toString());
+			command.add(mainClass(launcherJar()));
+		}
 		command.add("-a");
 		command.add(repositoryUri());
 		for (String arg : args) {
