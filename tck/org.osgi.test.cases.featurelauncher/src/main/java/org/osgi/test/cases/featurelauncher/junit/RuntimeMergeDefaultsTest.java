@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ import org.osgi.service.feature.FeatureService;
 import org.osgi.service.featurelauncher.repository.ArtifactRepository;
 import org.osgi.service.featurelauncher.repository.ArtifactRepositoryFactory;
 import org.osgi.service.featurelauncher.runtime.FeatureRuntime;
-import org.osgi.service.featurelauncher.runtime.RuntimeBundleMerge;
+import org.osgi.service.featurelauncher.runtime.RuntimeMerges;
 import org.osgi.test.common.annotation.InjectBundleContext;
 import org.osgi.test.common.annotation.InjectService;
 
@@ -79,14 +80,17 @@ public class RuntimeMergeDefaultsTest {
 	@Test
 	@Disabled("The reference implementation installs both versions when no bundle merge is set")
 	void noBundleMergeSet_preferExistingBundlesApplies() {
-		installOverlappingFeatures(false);
+		installOverlappingFeatures(false, new AtomicBoolean());
 		assertExistingBundleKept();
 	}
 
 	@Test
 	@Disabled("The reference implementation rejects a null bundle merge")
 	void nullBundleMerge_restoresTheDefault() {
-		installOverlappingFeatures(true);
+		AtomicBoolean customInvoked = new AtomicBoolean(false);
+		installOverlappingFeatures(true, customInvoked);
+		assertThat(customInvoked.get())
+				.as("a strategy replaced by null must not be used").isFalse();
 		assertExistingBundleKept();
 	}
 
@@ -119,7 +123,8 @@ public class RuntimeMergeDefaultsTest {
 		}
 	}
 
-	private void installOverlappingFeatures(boolean resetWithNull) {
+	private void installOverlappingFeatures(boolean resetWithNull,
+			AtomicBoolean customInvoked) {
 		Feature featureA = TckTestHelper.createFeatureWithBundles(fs,
 				"test:merge-default-a:1.0", TckTestHelper.TBM_V2_COORDS);
 		runtime.install(featureA).addRepository("test", testRepo).complete();
@@ -130,8 +135,15 @@ public class RuntimeMergeDefaultsTest {
 		FeatureRuntime.InstallOperationBuilder builder = runtime
 				.install(featureB).addRepository("test", testRepo);
 		if (resetWithNull) {
-			// null is accepted and leaves the default in place
-			builder.withBundleMerge((RuntimeBundleMerge) null);
+			// Set a strategy first, so null has something to remove
+			builder.withBundleMerge((operation, feature, toMerge,
+					installedBundles, existingFeatureBundles) -> {
+				customInvoked.set(true);
+				return RuntimeMerges.preferExistingBundles().mergeBundle(
+						operation, feature, toMerge, installedBundles,
+						existingFeatureBundles);
+			});
+			builder.withBundleMerge(null);
 		}
 		builder.complete();
 	}
@@ -148,7 +160,7 @@ public class RuntimeMergeDefaultsTest {
 		assertThat(count).as("the default merge must not install a second bundle")
 				.isOne();
 		assertThat(tbm.getVersion())
-				.as("the higher installed version must be the one retained")
+				.as("the already installed bundle must be retained, not the lower requested version")
 				.isEqualTo(Version.parseVersion(TckTestHelper.TBM_V2));
 	}
 }
