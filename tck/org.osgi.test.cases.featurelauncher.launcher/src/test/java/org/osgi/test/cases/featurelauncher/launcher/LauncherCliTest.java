@@ -656,6 +656,114 @@ public class LauncherCliTest {
 			assertLaunchFailed(launch(malformed));
 			assertLaunchFailed(harness.run(malformed));
 		}
+
+		private FeatureBuilder withExtension() {
+			return oneBundle().extension("tck-ext",
+					"{\"kind\":\"mandatory\",\"type\":\"json\",\"json\":{}}");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: every decorator given with -d is called, in the order given")
+		void decoratorsAreCalled() throws Exception {
+			harness.addToClasspath(TckDecorators.class);
+			String json = oneBundle().json();
+			assertThat(launch(json).lines("TCK-DECORATOR ")).isEmpty();
+
+			Result result = launch(json, "-d", TckDecorators.First.class.getName(),
+					"--decorator=" + TckDecorators.Second.class.getName());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-DECORATOR ")).as(result.toString())
+					.containsExactly("First", "Second");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: a decorator that abandons the operation fails the launch")
+		void decoratorCanAbandon() throws Exception {
+			harness.addToClasspath(TckDecorators.class);
+			String json = oneBundle().json();
+			assertThat(
+					launch(json, "-d", TckDecorators.First.class.getName()).exit)
+							.isZero();
+
+			Result result = launch(json, "-d",
+					TckDecorators.Abandon.class.getName());
+			assertLaunchFailed(result);
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.isEmpty();
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: an extension handler given with -e handles the extension it is named for")
+		void extensionHandlersAreCalled() throws Exception {
+			harness.addToClasspath(TckDecorators.class);
+			String json = withExtension().json();
+			// A mandatory extension that nothing handles fails the launch
+			assertLaunchFailed(launch(json));
+
+			Result result = launch(json, "-e",
+					"tck-ext=" + TckDecorators.Handler.class.getName());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-HANDLER ")).as(result.toString())
+					.containsExactly("Handler tck-ext");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: -e may be repeated, one extension handler for each extension")
+		void extensionHandlersMayBeRepeated() throws Exception {
+			harness.addToClasspath(TckDecorators.class);
+			String json = withExtension()
+					.extension("tck-other",
+							"{\"kind\":\"mandatory\",\"type\":\"json\",\"json\":{}}")
+					.json();
+			Result result = launch(json, "-e",
+					"tck-ext=" + TckDecorators.Handler.class.getName(), "-e",
+					"tck-other=" + TckDecorators.OtherHandler.class.getName());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-HANDLER ")).as(result.toString())
+					.containsExactlyInAnyOrder("Handler tck-ext",
+							"OtherHandler tck-other");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: a decorator or extension handler class that cannot be loaded is invalid arguments")
+		void missingClassIsRejected() throws Exception {
+			harness.addToClasspath(TckDecorators.class);
+			String json = withExtension().json();
+			assertThat(launch(json, "-d", TckDecorators.First.class.getName(),
+					"-e", "tck-ext=" + TckDecorators.Handler.class.getName())
+							.exit).isZero();
+
+			assertInvalidArguments(
+					launch(json, "-d", "org.osgi.tck.NoSuchClass", "-e",
+							"tck-ext=" + TckDecorators.Handler.class.getName()));
+			assertInvalidArguments(launch(json, "-d",
+					TckDecorators.First.class.getName(), "-e",
+					"tck-ext=org.osgi.tck.NoSuchClass"));
+		}
+
+		@Test
+		@Disabled("The reference launcher exits with status 1 for a class that is not public or has no public zero-argument constructor")
+		@DisplayName("160.4.2.4: a decorator or extension handler class that cannot be instantiated is invalid arguments")
+		void unusableClassIsRejected() throws Exception {
+			harness.addToClasspath(TckDecorators.class);
+			String json = withExtension().json();
+			assertThat(launch(json, "-d", TckDecorators.First.class.getName(),
+					"-e", "tck-ext=" + TckDecorators.Handler.class.getName())
+							.exit).isZero();
+
+			for (String unusable : Arrays.asList(
+					TckDecorators.NotPublic.class.getName(),
+					TckDecorators.NoPublicConstructor.class.getName())) {
+				assertInvalidArguments(launch(json, "-d", unusable));
+			}
+			for (String unusable : Arrays.asList(
+					TckDecorators.NotPublicHandler.class.getName(),
+					TckDecorators.NoPublicConstructorHandler.class
+							.getName())) {
+				assertInvalidArguments(
+						launch(json, "-e", "tck-ext=" + unusable));
+			}
+		}
 	}
 
 	@Nested

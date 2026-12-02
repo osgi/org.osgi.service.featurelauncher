@@ -972,7 +972,9 @@ fw.waitForStop(0);
         not been given. The command must give no special meaning to backslashes or
         quotation marks in a value, and must not trim a key or a value. An empty value, as in
         <code>key=</code>, is the empty string. A missing equals sign, an empty key, an empty URI or an empty class name
-        means that the arguments are not valid.</para>
+        means that the arguments are not valid. A class named for <code>-d</code> or <code>-e</code> that cannot be
+        loaded, is not public, or does not have a public zero-argument constructor also means that the arguments are
+        not valid.</para>
 
         <para>Shells interpret quotation marks and backslashes before the command receives its arguments. A value
         which contains spaces or characters that are special to the shell must be quoted as the shell requires, and
