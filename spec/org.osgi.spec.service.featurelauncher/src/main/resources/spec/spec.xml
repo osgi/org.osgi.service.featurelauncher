@@ -882,18 +882,19 @@ fw.waitForStop(0);
 
                 <entry><para><code>uri</code>[,key=value]</para></entry>
 
-                <entry><para>Specifies an artifact repository <code>URI</code> and optionally one or
-                more configuration properties for that artifact repository, such as those described
+                <entry><para>Specifies an artifact repository <code>URI</code> and optionally one
+                configuration property for that artifact repository, such as those described
                 in <xref linkend="service.featurelauncher-arf-remote" xrefstyle="hyperlink"/>.
-                This property may be repeated to add more than one artifact repository.</para></entry>
+                This option may be repeated to add further artifact repositories, or further
+                properties for the artifact repository with the same <code>URI</code>.</para></entry>
               </row>
 
               <row>
                 <entry><para><code>-d</code></para><para><code>--decorator</code></para></entry>
 
-                <entry><para>A&#160;class&#160;name[,&lt;class&#160;name&gt;]</para></entry>
+                <entry><para>class&#160;name</para></entry>
 
-                <entry><para>Provides the name of a decorator class that should be used when launching
+                <entry><para>Provides the name of a decorator class that must be used when launching
                 the feature. The decorator class must be public, available on the classpath, and have a
                 public zero-argument constructor. This property may be repeated to add more than one 
                 decorator.</para></entry>
@@ -902,11 +903,9 @@ fw.waitForStop(0);
               <row>
                 <entry><para><code>-e</code></para><para><code>--extension-handler</code></para></entry>
 
-                <entry><para>&lt;extension&#160;name&gt;=
-                &lt;class&#160;name&gt;[,&lt;extension&#160;name&gt;=
-                &lt;class&#160;name&gt;]</para></entry>
+                <entry><para>extension&#160;name=class&#160;name</para></entry>
 
-                <entry><para>Provides the name of an extension, and the extension handler class that should
+                <entry><para>Provides the name of an extension, and the extension handler class that must
                 be used to handle the extension when launching the feature. The extension handler class must 
                 be public, available on the classpath, and have a public zero-argument constructor. This 
                 property may be repeated to add more than one extension handler.</para></entry>
@@ -915,33 +914,78 @@ fw.waitForStop(0);
               <row>
                 <entry><para><code>-l</code></para><para><code>--launch-property</code></para></entry>
 
-                <entry><para>key=value[,key=value]</para></entry>
+                <entry><para>key=value</para></entry>
 
-                <entry><para>Provides one or more launch properties that should be passed to the
+                <entry><para>Provides a launch property that must be passed to the
                 framework when it is launched.</para></entry>
               </row>
               
               <row>
                 <entry><para><code>-v</code></para><para><code>--variable-override</code></para></entry>
 
-                <entry><para>key=value[,key=value]</para></entry>
+                <entry><para>key=value</para></entry>
 
-                <entry><para>Provides one or more variables that should be used to set or
-                override variables defined in the feature.</para></entry>
+                <entry><para>Provides a variable that must be used to set or
+                override a variable defined in the feature.</para></entry>
               </row>
 
               <row>
                 <entry><para><code>-c</code></para><para><code>--configuration</code></para></entry>
 
-                <entry><para>key=value[,key=value]</para></entry>
+                <entry><para>key=value</para></entry>
 
-                <entry><para>Provides one or more configuration properties that should be 
+                <entry><para>Provides a configuration property that must be
                 used to control implementation specific behaviour.</para></entry>
               </row>
             </tbody>
           </tgroup>
         </table>
         
+        <para>The command must launch the Feature in the same way as the <code>launchFramework</code> method of
+        the Launch Builder, and then wait until the launched framework has stopped, as if by calling
+        <code>waitForStop</code>. If the framework stops with a <code>FrameworkEvent</code> of type
+        <code>STOPPED</code> the command must exit with a status of <code>0</code>. If the framework stops with
+        <code>STOPPED_UPDATE</code> the command must continue to wait for the restarted framework. If the framework
+        stops with <code>STOPPED_BOOTCLASSPATH_MODIFIED</code> or <code>ERROR</code>, or if the launch fails with a
+        <xref linkend="org.osgi.service.featurelauncher.LaunchException" xrefstyle="hyperlink"/>, the command must
+        write a message describing the failure to the standard error stream and exit with a non-zero status other
+        than <code>2</code>, which should be <code>1</code>. If the command line arguments are not valid the command
+        must write a message describing the problem to the standard error stream, must not launch the Feature, and
+        must exit with a status of <code>2</code>. It is an error to provide both the <code>-f</code> option and the
+        <code>&lt;feature json&gt;</code> argument. Long option names may be followed by their value
+        either as a separate argument or after an equals sign, for example <code>--launch-property=key=value</code>.</para>
+
+        <para>Each of the options <code>-a</code>, <code>-d</code>, <code>-e</code>, <code>-l</code>, <code>-v</code>
+        and <code>-c</code> takes one value, and may be repeated to supply more than one. For <code>-e</code>,
+        <code>-l</code>, <code>-v</code> and <code>-c</code> the value is a key and a value separated by the first
+        equals sign. The value is everything after that equals sign, including any further equals signs,
+        commas, backslashes and quotation marks. A key must not contain an equals sign, and a key that does
+        contain one can only be given in the Feature JSON. The value for <code>-a</code> is a URI, optionally followed by a
+        comma and one key and value pair in the same form. A comma that is part of the URI must be written as
+        <code>%2C</code>. Repeating <code>-a</code> with the same URI supplies further properties for the same
+        artifact repository and does not add another repository. If the same key is supplied more than once for an
+        option then the last occurrence takes precedence. The command must give no special meaning to backslashes or
+        quotation marks in a value, and must not trim a key or a value. An empty value, as in
+        <code>key=</code>, is the empty string. A missing equals sign, an empty key, an empty URI or an empty class name
+        means that the arguments are not valid.</para>
+
+        <para>Shells interpret quotation marks and backslashes before the command receives its arguments. A value
+        which contains spaces or characters that are special to the shell must be quoted as the shell requires, and
+        the command receives the characters that the shell passes on. For example, a launch property for a Windows
+        path is written <code>-l 'dir=C:\dir'</code> in a POSIX shell or PowerShell, and <code>-l "dir=C:\dir"</code>
+        in <code>cmd.exe</code>, and in each case the framework property has the value <code>C:\dir</code>.</para>
+
+        <para>The value of <code>-l</code> is always a <code>String</code>. The value of <code>-v</code> is
+        converted to the type of the default value that the Feature gives that variable, which is <code>String</code>,
+        <code>Boolean</code> or <code>BigDecimal</code>. If the default is <code>null</code>, or the Feature does not
+        declare the variable, the value is a <code>String</code>. The value of a property for <code>-a</code> or
+        <code>-c</code> is converted to the type documented for that property, for example a <code>Boolean</code> for
+        the repository <code>snapshot</code> and <code>release</code> properties and a <code>Long</code> for
+        <code>configuration.timeout</code>, and is a <code>String</code> for any other property. A
+        <code>Boolean</code> value must be exactly <code>true</code> or <code>false</code>. A <code>Long</code> value
+        is an optional minus sign followed by decimal digits. A <code>BigDecimal</code> value is a number in the
+        JSON number syntax. If a value cannot be converted then the arguments are not valid.</para>
+
         <para>If implementations wish to support any additional options these must only use long-form option
         names starting with <code>--impl-</code> to ensure that users know the launch command is not portable,
         and to avoid possible name clashes in future versions of the specification.</para>
