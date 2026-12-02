@@ -84,10 +84,13 @@ final class LauncherHarness {
 			return found;
 		}
 
-		/** The reported value of a framework property */
+		/** The reported value of a framework property, not trimmed */
 		String property(String key) {
-			for (String value : lines("TCK-PROP " + key + "=")) {
-				return value;
+			String prefix = "TCK-PROP " + key + "=";
+			for (String line : output.split("\\R")) {
+				if (line.startsWith(prefix)) {
+					return line.substring(prefix.length());
+				}
 			}
 			return "<not reported>";
 		}
@@ -131,9 +134,24 @@ final class LauncherHarness {
 		return repo.toUri().toString();
 	}
 
+	/** A repository whose directory name contains a comma */
+	Path createCommaRepository() throws IOException {
+		return Files.createDirectories(root.resolve("comma,repo"));
+	}
+
+	/** The URI of a repository with each comma written as <code>%2C</code> */
+	static String uriWithEscapedComma(Path repository) {
+		return repository.toUri().toString().replace(",", "%2C");
+	}
+
 	/** Installs a bundle as <code>tck:&lt;name&gt;:1.0.0</code> */
 	void installBundle(String name) throws IOException {
-		Path dir = Files.createDirectories(repo.resolve("tck/" + name + "/1.0.0"));
+		installBundle(repo, name);
+	}
+
+	void installBundle(Path repository, String name) throws IOException {
+		Path dir = Files.createDirectories(
+				repository.resolve("tck/" + name + "/1.0.0"));
 		Manifest mf = new Manifest();
 		Attributes a = mf.getMainAttributes();
 		a.put(Attributes.Name.MANIFEST_VERSION, "1.0");

@@ -43,6 +43,9 @@ import org.osgi.test.cases.featurelauncher.launcher.LauncherHarness.Result;
  */
 public class LauncherCliTest {
 
+	/** The exit status that the specification gives to invalid arguments */
+	private static final int	EXIT_INVALID_ARGUMENTS	= 2;
+
 	/** The initial start level of the framework */
 	private static final String	BEGINNING	= "org.osgi.framework.startlevel.beginning";
 
@@ -75,6 +78,17 @@ public class LauncherCliTest {
 		assertThat(result.timedOut).as("the launcher timed out\n" + result)
 				.isFalse();
 		assertThat(result.exit).as(result.toString()).isNotZero();
+	}
+
+	/**
+	 * The launch failed: a message on the standard error stream and a non-zero
+	 * exit status other than the one for invalid arguments
+	 */
+	static void assertLaunchFailed(Result result) {
+		assertFailed(result);
+		assertThat(result.exit).as(result.toString())
+				.isNotEqualTo(EXIT_INVALID_ARGUMENTS);
+		assertThat(result.error).as(result.toString()).isNotEmpty();
 	}
 
 	static FeatureBuilder oneBundle() {
@@ -114,7 +128,7 @@ public class LauncherCliTest {
 			assertThat(provided.property("tck.value")).isEqualTo("given");
 
 			Result missing = launch(json);
-			assertFailed(missing);
+			assertLaunchFailed(missing);
 		}
 	}
 
@@ -161,7 +175,7 @@ public class LauncherCliTest {
 
 			for (String bad : Arrays.asList("0", "-1", "\"not-a-number\"")) {
 				Result result = launch(startLevelFeature(bad));
-				assertFailed(result);
+				assertLaunchFailed(result);
 			}
 		}
 
@@ -193,7 +207,7 @@ public class LauncherCliTest {
 			Result result = launch(new FeatureBuilder()
 					.bundle("tck.not.installed", null).json());
 			assertFailed(result);
-			assertThat(result.exit).isNotEqualTo(2);
+			assertThat(result.exit).isNotEqualTo(EXIT_INVALID_ARGUMENTS);
 			assertThat(result.error).isNotEmpty();
 			assertThat(result.lines("TCK-START ")).isEmpty();
 		}
@@ -230,7 +244,7 @@ public class LauncherCliTest {
 
 			Result result = launch(oneBundle()
 					.launchProperty("tck.bad", "[\"a\",\"b\"]").json());
-			assertFailed(result);
+			assertLaunchFailed(result);
 		}
 
 		@Test
@@ -278,7 +292,7 @@ public class LauncherCliTest {
 
 			Result result = harness.run("-f", file, file);
 			assertFailed(result);
-			assertThat(result.exit).as(result.toString()).isEqualTo(2);
+			assertThat(result.exit).as(result.toString()).isEqualTo(EXIT_INVALID_ARGUMENTS);
 			assertThat(result.error).isNotEmpty();
 			assertThat(result.lines("TCK-START ")).isEmpty();
 		}
@@ -291,11 +305,19 @@ public class LauncherCliTest {
 			assertThat(launch(json, "-c", "configuration.timeout=1000").exit)
 					.isZero();
 
-			Result result = launch(json,
-					"-c", "configuration.timeout=notanumber");
-			assertFailed(result);
-			assertThat(result.exit).as(result.toString()).isEqualTo(2);
-			assertThat(result.error).isNotEmpty();
+			// A Long is an optional minus sign followed by decimal digits
+			assertThat(launch(json, "-c", "configuration.timeout=-1").exit)
+					.isZero();
+
+			for (String bad : Arrays.asList("notanumber", "+1", "1.5", "0x10",
+					"")) {
+				Result result = launch(json, "-c",
+						"configuration.timeout=" + bad);
+				assertFailed(result);
+				assertThat(result.exit).as(result.toString())
+						.isEqualTo(EXIT_INVALID_ARGUMENTS);
+				assertThat(result.error).isNotEmpty();
+			}
 		}
 
 		@Test
@@ -355,11 +377,18 @@ public class LauncherCliTest {
 				for (String bad : Arrays.asList("novalue", "=value")) {
 					Result result = launch(json, option, bad);
 					assertThat(result.exit).as(option + " " + bad + "\n" + result)
-							.isEqualTo(2);
+							.isEqualTo(EXIT_INVALID_ARGUMENTS);
 					assertThat(result.error).isNotEmpty();
 					assertThat(result.lines("TCK-START ")).isEmpty();
 				}
 			}
+
+			// An empty repository URI is not valid either
+			Result result = launch(json, "-a", "");
+			assertThat(result.exit).as(result.toString())
+					.isEqualTo(EXIT_INVALID_ARGUMENTS);
+			assertThat(result.error).isNotEmpty();
+			assertThat(result.lines("TCK-START ")).isEmpty();
 		}
 
 		@Test
@@ -393,11 +422,20 @@ public class LauncherCliTest {
 			assertThat(valid.property("tck.count")).isEqualTo("6");
 			assertThat(valid.property("tck.required")).isEqualTo("yes");
 
+			// A BigDecimal is a number in the JSON number syntax
+			for (String good : Arrays.asList("count=-1", "count=1.5",
+					"count=1e3")) {
+				Result result = launch(json, "-v", "required=given", "-v",
+						good);
+				assertThat(result.exit).as(good + "\n" + result).isZero();
+			}
+
 			for (String bad : Arrays.asList("flag=yes", "flag=TRUE", "flag=",
-					"count=six", "count=0x10", "count=", "count=+1")) {
+					"count=six", "count=0x10", "count=", "count=+1",
+					"count=.5", "count=01", "count=1.")) {
 				Result result = launch(json, "-v", "required=given", "-v",
 						bad);
-				assertThat(result.exit).as(bad + "\n" + result).isEqualTo(2);
+				assertThat(result.exit).as(bad + "\n" + result).isEqualTo(EXIT_INVALID_ARGUMENTS);
 				assertThat(result.error).isNotEmpty();
 				assertThat(result.lines("TCK-START ")).isEmpty();
 			}
@@ -415,7 +453,7 @@ public class LauncherCliTest {
 			assertThat(valid.lines("TCK-START ")).hasSize(1);
 
 			Result invalid = launch(json, "-a", repo + ",snapshot=yes");
-			assertThat(invalid.exit).as(invalid.toString()).isEqualTo(2);
+			assertThat(invalid.exit).as(invalid.toString()).isEqualTo(EXIT_INVALID_ARGUMENTS);
 			assertThat(invalid.error).isNotEmpty();
 			assertThat(invalid.lines("TCK-START ")).isEmpty();
 		}
@@ -433,7 +471,7 @@ public class LauncherCliTest {
 			for (String bad : Arrays.asList(",name=x", repo + ",name",
 					repo + ",=x")) {
 				Result invalid = launch(json, "-a", bad);
-				assertThat(invalid.exit).as(bad + "\n" + invalid).isEqualTo(2);
+				assertThat(invalid.exit).as(bad + "\n" + invalid).isEqualTo(EXIT_INVALID_ARGUMENTS);
 				assertThat(invalid.error).isNotEmpty();
 			}
 		}
@@ -458,6 +496,103 @@ public class LauncherCliTest {
 			assertThat(result.exit).as(result.toString()).isZero();
 			// Once for the first start and once after the restart
 			assertThat(result.lines("TCK-START ")).hasSize(2);
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: the feature may be given as an argument instead of a file")
+		void featureJsonArgumentIsAccepted() throws Exception {
+			Result result = harness.run(oneBundle().json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).hasSize(1);
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: every long option name is accepted, with a separate value or after an equals sign")
+		void longOptionNamesAreAccepted() throws Exception {
+			FeatureBuilder feature = oneBundle()
+					.variable("greeting", "\"hello\"")
+					.launchProperty("tck.greeting", "\"${greeting}\"");
+			String file = harness
+					.writeFeature(feature.json("tck.greeting", "tck.a"))
+					.toString();
+			String repo = harness.repositoryUri();
+
+			Result separate = harness.run("--feature-file", file,
+					"--artifact-repository", repo, "--launch-property",
+					"tck.a=1", "--variable-override", "greeting=world",
+					"--configuration", "configuration.timeout=1000");
+			assertThat(separate.exit).as(separate.toString()).isZero();
+			assertThat(separate.property("tck.a")).isEqualTo("1");
+			assertThat(separate.property("tck.greeting")).isEqualTo("world");
+
+			Result equals = harness.run("--feature-file=" + file,
+					"--artifact-repository=" + repo,
+					"--launch-property=tck.a=2",
+					"--variable-override=greeting=again",
+					"--configuration=configuration.timeout=1000");
+			assertThat(equals.exit).as(equals.toString()).isZero();
+			assertThat(equals.property("tck.a")).isEqualTo("2");
+			assertThat(equals.property("tck.greeting")).isEqualTo("again");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: a key or a value is not trimmed")
+		void keysAndValuesAreNotTrimmed() throws Exception {
+			String json = oneBundle().json("tck.pad", " tck.key");
+			Result result = launch(json, "-l", "tck.pad= v ", "-l",
+					" tck.key=w");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.property("tck.pad")).isEqualTo(" v ");
+			assertThat(result.property(" tck.key")).isEqualTo("w");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: the last occurrence of a variable or a configuration key takes precedence")
+		void lastOccurrenceWinsForVariablesAndConfiguration()
+				throws Exception {
+			FeatureBuilder feature = oneBundle()
+					.variable("greeting", "\"hello\"")
+					.launchProperty("tck.greeting", "\"${greeting}\"");
+			String json = feature.json("tck.greeting");
+
+			Result variable = launch(json, "-v", "greeting=first", "-v",
+					"greeting=second");
+			assertThat(variable.exit).as(variable.toString()).isZero();
+			assertThat(variable.property("tck.greeting")).isEqualTo("second");
+
+			// The earlier value cannot be converted, so it must not be used
+			Result configuration = launch(json, "-c",
+					"configuration.timeout=notanumber", "-c",
+					"configuration.timeout=1000");
+			assertThat(configuration.exit).as(configuration.toString())
+					.isZero();
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: a comma in a repository URI is written as %2C")
+		void commaInARepositoryUriIsWrittenAsPercent2C() throws Exception {
+			// Only this repository holds the bundle, so it must be used
+			Path repository = harness.createCommaRepository();
+			harness.installBundle(repository, "tck.comma");
+			String json = new FeatureBuilder().bundle("tck.comma", null)
+					.json();
+
+			Result result = launch(json, "-a",
+					LauncherHarness.uriWithEscapedComma(repository));
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START "))
+					.containsExactly("tck.comma startlevel=1");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: the command does not exit until the framework has stopped")
+		void commandWaitsForTheFrameworkToStop() throws Exception {
+			FeatureBuilder feature = oneBundle().launchProperty("tck.delay",
+					"\"3000\"");
+			Result result = launch(feature.json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			// Reported when the framework stops, which is after the delay
+			assertThat(result.lines("TCK-STOP ")).contains("tck.one");
 		}
 	}
 
