@@ -952,7 +952,11 @@ fw.waitForStop(0);
         than <code>2</code>, which should be <code>1</code>. If the command line arguments are not valid the command
         must write a message describing the problem to the standard error stream, must not launch the Feature, and
         must exit with a status of <code>2</code>. It is an error to provide both the <code>-f</code> option and the
-        <code>&lt;feature json&gt;</code> argument. Long option names may be followed by their value
+        <code>&lt;feature json&gt;</code> argument, and it is an error to provide neither, although in that case the
+        command may also print a usage message. It is an error for the <code>-f</code> option to name a file that
+        cannot be read. An option that is not listed above, and whose name does not start with <code>--impl-</code>,
+        is not valid. Feature JSON that cannot be read as a Feature, whether it is in a file or in the argument,
+        is a failure to launch the Feature and not an invalid argument. Long option names may be followed by their value
         either as a separate argument or after an equals sign, for example <code>--launch-property=key=value</code>.</para>
 
         <para>Each of the options <code>-a</code>, <code>-d</code>, <code>-e</code>, <code>-l</code>, <code>-v</code>

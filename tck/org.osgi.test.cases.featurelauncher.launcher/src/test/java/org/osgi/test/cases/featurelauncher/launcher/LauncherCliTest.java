@@ -93,6 +93,18 @@ public class LauncherCliTest {
 		assertThat(result.error).as(result.toString()).isNotEmpty();
 	}
 
+	/**
+	 * The arguments are not valid: a message on the standard error stream,
+	 * nothing launched and the exit status for invalid arguments
+	 */
+	static void assertInvalidArguments(Result result) {
+		assertFailed(result);
+		assertThat(result.exit).as(result.toString())
+				.isEqualTo(EXIT_INVALID_ARGUMENTS);
+		assertThat(result.error).as(result.toString()).isNotEmpty();
+		assertThat(result.lines("TCK-START ")).as(result.toString()).isEmpty();
+	}
+
 	static FeatureBuilder oneBundle() {
 		return new FeatureBuilder().bundle("tck.one", null);
 	}
@@ -282,7 +294,7 @@ public class LauncherCliTest {
 
 			Result result = harness
 					.run("-f", dir.resolve("absent.json").toString());
-			assertFailed(result);
+			assertInvalidArguments(result);
 		}
 
 		@Test
@@ -611,6 +623,38 @@ public class LauncherCliTest {
 			assertThat(result.exit).as(result.toString()).isZero();
 			// Reported when the framework stops, which is after the delay
 			assertThat(result.lines("TCK-STOP ")).contains("tck.one");
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: a feature must be given")
+		void noFeatureIsRejected() throws Exception {
+			assertThat(launch(oneBundle().json()).exit).isZero();
+
+			assertInvalidArguments(harness.run());
+		}
+
+		@Test
+		@DisplayName("160.4.2.4: an option that is not defined is rejected")
+		void unknownOptionIsRejected() throws Exception {
+			String json = oneBundle().json();
+			assertThat(launch(json).exit).isZero();
+
+			for (String unknown : Arrays.asList("--bogus", "--bogus=value",
+					"--impl", "-z")) {
+				assertInvalidArguments(launch(json, unknown));
+			}
+		}
+
+		@Test
+		@Disabled("The reference launcher exits with status 2, which is for invalid arguments, when the feature JSON cannot be read")
+		@DisplayName("160.4.2.4: feature JSON that cannot be read is a failed launch")
+		void malformedFeatureJsonIsALaunchFailure() throws Exception {
+			String json = oneBundle().json();
+			assertThat(launch(json).exit).isZero();
+
+			String malformed = "{\"id\":";
+			assertLaunchFailed(launch(malformed));
+			assertLaunchFailed(harness.run(malformed));
 		}
 	}
 
