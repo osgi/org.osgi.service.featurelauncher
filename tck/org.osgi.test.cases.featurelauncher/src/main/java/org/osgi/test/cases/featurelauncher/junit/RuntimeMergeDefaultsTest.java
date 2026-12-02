@@ -21,6 +21,7 @@ package org.osgi.test.cases.featurelauncher.junit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.util.Collections;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,8 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.Version;
 import org.osgi.service.feature.Feature;
+import org.osgi.service.cm.Configuration;
+import org.osgi.service.cm.ConfigurationAdmin;
 import org.osgi.service.feature.FeatureService;
 import org.osgi.service.featurelauncher.repository.ArtifactRepository;
 import org.osgi.service.featurelauncher.repository.ArtifactRepositoryFactory;
@@ -43,7 +46,9 @@ import org.osgi.test.common.annotation.InjectService;
  * <p>
  * If no bundle merge strategy is set the strategy of
  * {@code RuntimeMerges.preferExistingBundles()} must be used, and passing
- * {@code null} must restore that default.
+ * {@code null} must restore that default. If no configuration merge strategy is
+ * set the strategy of {@code RuntimeMerges.replaceExistingProperties()} must be
+ * used.
  */
 public class RuntimeMergeDefaultsTest {
 
@@ -83,6 +88,35 @@ public class RuntimeMergeDefaultsTest {
 	void nullBundleMerge_restoresTheDefault() {
 		installOverlappingFeatures(true);
 		assertExistingBundleKept();
+	}
+
+	@Test
+	void noConfigurationMergeSet_replaceExistingPropertiesApplies()
+			throws Exception {
+		String pid = "merge.default.pid";
+		ConfigurationAdmin cm = ctx
+				.getService(ctx.getServiceReference(ConfigurationAdmin.class));
+		try {
+			Feature featureA = TckTestHelper.createFeatureWithConfig(fs,
+					"test:config-default-a:1.0", TckTestHelper.TB1_COORDS, pid,
+					Collections.<String,Object> singletonMap("key", "first"));
+			runtime.install(featureA).addRepository("test", testRepo)
+					.complete();
+
+			// Another feature supplies a different value for the same key
+			Feature featureB = TckTestHelper.createFeatureWithConfig(fs,
+					"test:config-default-b:1.0", TckTestHelper.TB2_COORDS, pid,
+					Collections.<String,Object> singletonMap("key", "second"));
+			runtime.install(featureB).addRepository("test", testRepo)
+					.complete();
+
+			assertThat(cm.getConfiguration(pid, "?").getProperties().get("key"))
+					.as("the existing value must be replaced by the new one")
+					.isEqualTo("second");
+		} finally {
+			cm.getConfiguration(pid, "?").delete();
+			ctx.ungetService(ctx.getServiceReference(ConfigurationAdmin.class));
+		}
 	}
 
 	private void installOverlappingFeatures(boolean resetWithNull) {
