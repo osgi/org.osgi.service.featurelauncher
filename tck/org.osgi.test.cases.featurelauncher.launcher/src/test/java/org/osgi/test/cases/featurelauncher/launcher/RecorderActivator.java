@@ -34,7 +34,9 @@ import org.osgi.framework.startlevel.BundleStartLevel;
  * <code>tck.stopper</code> is the symbolic name of the bundle that stops the
  * framework. If <code>tck.restart</code> is also set the stopper first updates
  * the system bundle, so the framework stops and restarts, and stops the
- * framework when it starts again.
+ * framework when it starts again. If <code>tck.delay</code> is set it is the
+ * number of milliseconds the stopper waits before it stops the framework. Every
+ * bundle reports when it is stopped.
  */
 public class RecorderActivator implements BundleActivator {
 
@@ -70,8 +72,12 @@ public class RecorderActivator implements BundleActivator {
 			updater.start();
 		} else if (self.getSymbolicName().equals(ctx.getProperty("tck.stopper"))) {
 			// Stopping inside start() would deadlock the framework
+			String delay = ctx.getProperty("tck.delay");
 			Thread stopper = new Thread(() -> {
 				try {
+					if (delay != null) {
+						Thread.sleep(Long.parseLong(delay));
+					}
 					ctx.getBundle(0).stop();
 				} catch (Exception e) {
 					e.printStackTrace();
@@ -83,6 +89,6 @@ public class RecorderActivator implements BundleActivator {
 
 	@Override
 	public void stop(BundleContext ctx) {
-		// nothing to do
+		System.out.println("TCK-STOP " + ctx.getBundle().getSymbolicName());
 	}
 }
