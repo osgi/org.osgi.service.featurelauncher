@@ -54,6 +54,7 @@ final class LauncherHarness {
 	private final Path	root;
 	private final Path	repo;
 	private final List<Path>	classpath	= new ArrayList<>();
+	private Path				frameworkJar;
 
 	/** The result of running the command */
 	static final class Result {
@@ -166,6 +167,30 @@ final class LauncherHarness {
 		}
 	}
 
+	/**
+	 * Runs the launcher with a framework from the class path, in place of the
+	 * one in the Feature, that reports the <code>FrameworkEvent</code> type
+	 * given by the <code>tck.stopevent</code> launch property when it stops.
+	 * The Feature must not have a <code>launch-framework</code> extension.
+	 */
+	void useStopEventFramework() throws IOException {
+		Path dir = Files.createDirectories(root.resolve("stop-event"));
+		Path services = Files.createDirectories(dir.resolve("META-INF/services"));
+		Files.write(services.resolve("org.osgi.framework.launch.FrameworkFactory"),
+				TckFrameworkFactory.class.getName().getBytes(StandardCharsets.UTF_8));
+		String entry = TckFrameworkFactory.class.getName().replace('.', '/')
+				+ ".class";
+		Path target = dir.resolve(entry);
+		Files.createDirectories(target.getParent());
+		try (InputStream in = TckFrameworkFactory.class.getClassLoader()
+				.getResourceAsStream(entry)) {
+			Files.copy(in, target);
+		}
+		// Ahead of the framework, which is used to do the work
+		classpath.add(dir);
+		classpath.add(frameworkJar);
+	}
+
 	private static String mainClass(Path launcher) throws IOException {
 		try (JarFile jar = new JarFile(launcher.toFile())) {
 			String main = jar.getManifest().getMainAttributes()
@@ -223,6 +248,7 @@ final class LauncherHarness {
 		} catch (Exception e) {
 			throw new IllegalStateException(e);
 		}
+		frameworkJar = jar;
 		String version = frameworkVersion();
 		Path dir = Files.createDirectories(repo
 				.resolve("org/apache/felix/org.apache.felix.framework/" + version));
@@ -290,6 +316,8 @@ final class LauncherHarness {
 		private final Map<String,String>		launchProps	= new LinkedHashMap<>();
 		private final Map<String,String>		variables	= new LinkedHashMap<>();
 		private final List<String>				extensions	= new ArrayList<>();
+		private final Map<String,String>		configurations	= new LinkedHashMap<>();
+		private boolean							launchFramework	= true;
 		private String							stopper;
 
 		/** A bundle with optional extra JSON members of the bundle entry */
@@ -316,6 +344,18 @@ final class LauncherHarness {
 			return this;
 		}
 
+		/** A configuration, the raw JSON is its properties */
+		FeatureBuilder configuration(String pid, String rawJsonProperties) {
+			configurations.put(pid, rawJsonProperties);
+			return this;
+		}
+
+		/** Leaves out the framework, so the launcher uses one on its class path */
+		FeatureBuilder noLaunchFramework() {
+			launchFramework = false;
+			return this;
+		}
+
 		String json(String... reported) {
 			StringBuilder report = new StringBuilder();
 			for (String key : reported) {
@@ -336,12 +376,19 @@ final class LauncherHarness {
 				join(json, variables);
 				json.append("}");
 			}
+			if (!configurations.isEmpty()) {
+				json.append(",\"configurations\":{");
+				join(json, configurations);
+				json.append("}");
+			}
 			json.append(",\"bundles\":[").append(String.join(",", bundles))
 					.append("]");
 			json.append(",\"extensions\":{");
-			json.append("\"launch-framework\":{\"kind\":\"mandatory\","
-					+ "\"type\":\"artifacts\",\"artifacts\":[{\"id\":\""
-					+ FRAMEWORK_ID + "\"}]},");
+			if (launchFramework) {
+				json.append("\"launch-framework\":{\"kind\":\"mandatory\","
+						+ "\"type\":\"artifacts\",\"artifacts\":[{\"id\":\""
+						+ FRAMEWORK_ID + "\"}]},");
+			}
 			json.append("\"framework-launching-properties\":{"
 					+ "\"kind\":\"mandatory\",\"type\":\"json\",\"json\":{"
 					+ "\"_osgi_featurelauncher_launchprops_version\":\"1.0.0\"");
