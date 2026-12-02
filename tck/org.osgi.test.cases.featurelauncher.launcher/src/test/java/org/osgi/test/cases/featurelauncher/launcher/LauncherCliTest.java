@@ -765,6 +765,62 @@ public class LauncherCliTest {
 		}
 
 		@Test
+		@Disabled("The reference launcher exits with status 0 whatever FrameworkEvent type the framework stops with")
+		@DisplayName("160.4.2.4: a framework that stops with ERROR or STOPPED_BOOTCLASSPATH_MODIFIED fails the command")
+		void stopEventsSetTheExitStatus() throws Exception {
+			harness.useStopEventFramework();
+			String json = oneBundle().noLaunchFramework().json();
+
+			Result stopped = launch(json, "-l", "tck.stopevent=STOPPED");
+			assertThat(stopped.exit).as(stopped.toString()).isZero();
+			assertThat(stopped.lines("TCK-START ")).as(stopped.toString())
+					.isNotEmpty();
+
+			for (String event : Arrays.asList("ERROR",
+					"STOPPED_BOOTCLASSPATH_MODIFIED")) {
+				assertLaunchFailed(launch(json, "-l", "tck.stopevent=" + event));
+			}
+		}
+
+		private static final String	CONFIGURATION	= "{\"tck.key\":\"value\"}";
+
+		@Test
+		@Disabled("The reference launcher does not fail when the configurations cannot be created and the timeout is 0")
+		@DisplayName("160.4.3.5: a configuration.timeout of 0 fails a launch that has configurations")
+		void zeroTimeoutFailsWithConfigurations() throws Exception {
+			// No Configuration Admin, so the configurations cannot be created
+			assertThat(launch(oneBundle().json(), "-c",
+					"configuration.timeout=0").exit).isZero();
+
+			assertLaunchFailed(launch(
+					oneBundle().configuration("tck.pid", CONFIGURATION).json(),
+					"-c", "configuration.timeout=0"));
+		}
+
+		@Test
+		@Disabled("The reference launcher does not fail when the configuration timeout expires before the configurations are created")
+		@DisplayName("160.4.3.5: a configuration.timeout that expires before the configurations can be created fails the launch")
+		void expiredTimeoutFailsTheLaunch() throws Exception {
+			String json = oneBundle().configuration("tck.pid", CONFIGURATION)
+					.json();
+			assertThat(launch(json, "-c", "configuration.timeout=-1").exit)
+					.isZero();
+
+			assertLaunchFailed(launch(json, "-c", "configuration.timeout=1000"));
+		}
+
+		@Test
+		@DisplayName("160.4.3.5: a configuration.timeout of -1 does not wait for the configurations")
+		void negativeTimeoutDoesNotWait() throws Exception {
+			Result result = launch(
+					oneBundle().configuration("tck.pid", CONFIGURATION).json(),
+					"-c", "configuration.timeout=-1");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.isNotEmpty();
+		}
+
+		@Test
 		@DisplayName("160.4.2.4: a decorator or extension handler class that cannot be loaded is invalid arguments")
 		void missingClassIsRejected() throws Exception {
 			harness.addToClasspath(TckDecorators.class);
