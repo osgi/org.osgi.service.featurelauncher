@@ -70,7 +70,12 @@ public class TckFrameworkFactory implements FrameworkFactory {
 				}, (proxy, method, args) -> {
 					try {
 						Object result = method.invoke(framework, args);
-						if (method.getName().equals("waitForStop")) {
+						// Only a stop is replaced: a timeout or an update means the
+						// framework is still running, or is about to restart
+						if (method.getName().equals("waitForStop")
+								&& result instanceof FrameworkEvent
+								&& ((FrameworkEvent) result)
+										.getType() == FrameworkEvent.STOPPED) {
 							return new FrameworkEvent(type, framework, null);
 						}
 						return result;
