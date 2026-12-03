@@ -935,9 +935,10 @@ public class LauncherCliTest {
 		@DisplayName("160.4.3.4: a bundle that the framework finds to be a duplicate is a success, at the lower start level")
 		void duplicateBundleIsASuccessAtTheLowerStartLevel() throws Exception {
 			harness.installBundle("tck.copy", "tck.one");
+			// The bundle stops the framework by its symbolic name, which is tck.one
 			FeatureBuilder feature = new FeatureBuilder()
-					.bundleArtifact("tck.one", "\"bundleStartLevel\":5")
-					.bundle("tck.copy", "\"bundleStartLevel\":3")
+					.bundle("tck.one", "\"bundleStartLevel\":5")
+					.bundleArtifact("tck.copy", "\"bundleStartLevel\":3")
 					.launchProperty(BEGINNING, "\"5\"");
 			Result result = launch(feature.json());
 			assertThat(result.exit).as(result.toString()).isZero();
@@ -948,8 +949,8 @@ public class LauncherCliTest {
 			// The start level of the one that failed to install is the lower
 			// when it is declared first, too
 			FeatureBuilder reversed = new FeatureBuilder()
-					.bundleArtifact("tck.one", "\"bundleStartLevel\":3")
-					.bundle("tck.copy", "\"bundleStartLevel\":5")
+					.bundle("tck.one", "\"bundleStartLevel\":3")
+					.bundleArtifact("tck.copy", "\"bundleStartLevel\":5")
 					.launchProperty(BEGINNING, "\"5\"");
 			Result second = launch(reversed.json());
 			assertThat(second.exit).as(second.toString()).isZero();
