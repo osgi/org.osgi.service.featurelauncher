@@ -983,6 +983,100 @@ public class LauncherCliTest {
 	}
 
 	@Nested
+	@DisplayName("160.4.3.4 Configurations")
+	class Configurations {
+
+		@BeforeEach
+		void installConfigurationAdmin() throws Exception {
+			harness.installConfigurationAdmin();
+			harness.installBundle("tck.config", ConfigReporter.class,
+					"Import-Package",
+					"org.osgi.framework,org.osgi.service.cm,org.osgi.util.tracker");
+		}
+
+		/** Configuration Admin, and a bundle that reports what it holds */
+		private FeatureBuilder feature(int configurations) {
+			return new FeatureBuilder()
+					.bundleId(LauncherHarness.CONFIGADMIN_ID, null)
+					.bundle("tck.config", null)
+					.launchProperty("tck.configs", "\"" + configurations + "\"");
+		}
+
+		@Test
+		@DisplayName("160.4.3.4: the configurations of the Feature are created when Configuration Admin is registered")
+		void configurationsAreCreated() throws Exception {
+			String json = feature(1).configuration("tck.pid",
+					"{\"tck.key\":\"value\",\"tck.number\":5,\"tck.flag\":true}")
+					.json();
+
+			Result result = launch(json);
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-CONFIG ")).as(result.toString())
+					.containsExactly("tck.pid - tck.flag=true tck.key=value tck.number=5");
+		}
+
+		@Test
+		@DisplayName("160.4.3.4: a factory configuration is created for its factory PID")
+		void factoryConfigurationsAreCreated() throws Exception {
+			String json = feature(2)
+					.configuration("tck.factory~one", "{\"tck.key\":\"first\"}")
+					.configuration("tck.factory~two", "{\"tck.key\":\"second\"}")
+					.json();
+
+			Result result = launch(json);
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-CONFIG ")).as(result.toString())
+					.hasSize(2)
+					.allMatch(line -> line.contains(" tck.factory tck.key="))
+					.anyMatch(line -> line.endsWith("tck.key=first"))
+					.anyMatch(line -> line.endsWith("tck.key=second"));
+		}
+
+		@Test
+		@DisplayName("160.3.2, 160.4.3.4: variables are replaced in the configurations")
+		void variablesAreReplacedInConfigurations() throws Exception {
+			String json = feature(1).variable("greeting", "\"hello\"")
+					.configuration("tck.pid", "{\"tck.key\":\"${greeting}\"}")
+					.json();
+
+			Result defaulted = launch(json);
+			assertThat(defaulted.exit).as(defaulted.toString()).isZero();
+			assertThat(defaulted.lines("TCK-CONFIG ")).as(defaulted.toString())
+					.containsExactly("tck.pid - tck.key=hello");
+
+			Result overridden = launch(json, "-v", "greeting=world");
+			assertThat(overridden.exit).as(overridden.toString()).isZero();
+			assertThat(overridden.lines("TCK-CONFIG "))
+					.as(overridden.toString())
+					.containsExactly("tck.pid - tck.key=world");
+		}
+
+		@Test
+		@DisplayName("160.4.3.5: a configuration.timeout of -1 does not stop the configurations being created")
+		void configurationsAreCreatedAfterANegativeTimeout() throws Exception {
+			String json = feature(1)
+					.configuration("tck.pid", "{\"tck.key\":\"value\"}").json();
+
+			Result result = launch(json, "-c", "configuration.timeout=-1");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-CONFIG ")).as(result.toString())
+					.containsExactly("tck.pid - tck.key=value");
+		}
+
+		@Test
+		@DisplayName("160.4.3.5: a configuration.timeout that is long enough is waited for")
+		void configurationsAreCreatedWithinTheTimeout() throws Exception {
+			String json = feature(1)
+					.configuration("tck.pid", "{\"tck.key\":\"value\"}").json();
+
+			Result result = launch(json, "-c", "configuration.timeout=10000");
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-CONFIG ")).as(result.toString())
+					.containsExactly("tck.pid - tck.key=value");
+		}
+	}
+
+	@Nested
 	@DisplayName("160.4.3.4 Installing bundles and configurations")
 	class InstallingBundles {
 
