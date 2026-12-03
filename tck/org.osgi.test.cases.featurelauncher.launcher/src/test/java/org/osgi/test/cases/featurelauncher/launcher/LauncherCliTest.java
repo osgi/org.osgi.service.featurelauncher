@@ -667,7 +667,9 @@ public class LauncherCliTest {
 		void decoratorsAreCalled() throws Exception {
 			harness.addToClasspath(TckDecorators.class);
 			String json = oneBundle().json();
-			assertThat(launch(json).lines("TCK-DECORATOR ")).isEmpty();
+			Result without = launch(json);
+			assertThat(without.exit).as(without.toString()).isZero();
+			assertThat(without.lines("TCK-DECORATOR ")).isEmpty();
 
 			Result result = launch(json, "-d", TckDecorators.First.class.getName(),
 					"--decorator=" + TckDecorators.Second.class.getName());
