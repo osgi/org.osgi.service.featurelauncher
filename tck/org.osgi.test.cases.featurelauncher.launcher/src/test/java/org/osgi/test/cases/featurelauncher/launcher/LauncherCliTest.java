@@ -725,6 +725,24 @@ public class LauncherCliTest {
 		}
 
 		@Test
+		@Disabled("The reference launcher checks every -e value, not only the last for each extension")
+		@DisplayName("160.4.2.4: only the last -e for an extension takes effect, so an earlier one is not checked")
+		void lastExtensionHandlerTakesPrecedence() throws Exception {
+			harness.addToClasspath(TckDecorators.class);
+			String json = withExtension().json();
+
+			Result result = launch(json, "-e", "tck-ext=org.osgi.tck.NoSuchClass",
+					"-e", "tck-ext=" + TckDecorators.Handler.class.getName());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-HANDLER ")).as(result.toString())
+					.containsExactly("Handler tck-ext");
+
+			assertInvalidArguments(launch(json, "-e",
+					"tck-ext=" + TckDecorators.Handler.class.getName(), "-e",
+					"tck-ext=org.osgi.tck.NoSuchClass"));
+		}
+
+		@Test
 		@DisplayName("160.4.2.4: a decorator or extension handler class that cannot be loaded is invalid arguments")
 		void missingClassIsRejected() throws Exception {
 			harness.addToClasspath(TckDecorators.class);
