@@ -674,6 +674,13 @@ public class LauncherCliTest {
 			assertThat(result.exit).as(result.toString()).isZero();
 			assertThat(result.lines("TCK-DECORATOR ")).as(result.toString())
 					.containsExactly("First", "Second");
+
+			// The long option name with a separate value
+			Result separate = launch(json, "--decorator",
+					TckDecorators.Second.class.getName());
+			assertThat(separate.exit).as(separate.toString()).isZero();
+			assertThat(separate.lines("TCK-DECORATOR "))
+					.as(separate.toString()).containsExactly("Second");
 		}
 
 		@Test
@@ -705,6 +712,19 @@ public class LauncherCliTest {
 			assertThat(result.exit).as(result.toString()).isZero();
 			assertThat(result.lines("TCK-HANDLER ")).as(result.toString())
 					.containsExactly("Handler tck-ext");
+
+			// The long option name, with a separate value and after an equals sign
+			for (String[] options : new String[][] {
+					{ "--extension-handler",
+							"tck-ext=" + TckDecorators.Handler.class.getName() },
+					{ "--extension-handler=tck-ext="
+							+ TckDecorators.Handler.class.getName() } }) {
+				Result longForm = launch(json, options);
+				assertThat(longForm.exit).as(longForm.toString()).isZero();
+				assertThat(longForm.lines("TCK-HANDLER "))
+						.as(longForm.toString())
+						.containsExactly("Handler tck-ext");
+			}
 		}
 
 		@Test
