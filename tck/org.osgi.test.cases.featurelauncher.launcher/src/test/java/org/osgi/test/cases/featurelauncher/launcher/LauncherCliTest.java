@@ -560,7 +560,8 @@ public class LauncherCliTest {
 			assertThat(variable.exit).as(variable.toString()).isZero();
 			assertThat(variable.property("tck.greeting")).isEqualTo("second");
 
-			// The earlier value cannot be converted, so it must not be used
+			// The earlier value cannot be converted, but it is replaced and
+			// ignored, so it does not make the arguments invalid
 			Result configuration = launch(json, "-c",
 					"configuration.timeout=notanumber", "-c",
 					"configuration.timeout=1000");
@@ -587,6 +588,8 @@ public class LauncherCliTest {
 		@Test
 		@DisplayName("160.4.2.4: the command does not exit until the framework has stopped")
 		void commandWaitsForTheFrameworkToStop() throws Exception {
+			// Unlike launchWaitsForTheFrameworkToStopAndExitsZero, the delay
+			// catches a launcher that exits right after launching the framework
 			FeatureBuilder feature = oneBundle().launchProperty("tck.delay",
 					"\"3000\"");
 			Result result = launch(feature.json());
