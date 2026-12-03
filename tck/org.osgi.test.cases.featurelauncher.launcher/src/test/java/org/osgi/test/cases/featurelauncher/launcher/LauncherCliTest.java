@@ -515,7 +515,7 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@DisplayName("160.4.2.4: every long option name is accepted, with a separate value or after an equals sign")
+		@DisplayName("160.4.2.4: the long names of -f, -a, -l, -v and -c are accepted, with a separate value or after an equals sign")
 		void longOptionNamesAreAccepted() throws Exception {
 			// The harness always passes its own repository, so the bundle is
 			// in another one that only the long option can supply
