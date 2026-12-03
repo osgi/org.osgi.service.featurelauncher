@@ -225,8 +225,23 @@ final class LauncherHarness {
 		installBundle(repo, artifact, symbolicName);
 	}
 
+	/**
+	 * Installs a bundle as <code>tck:&lt;name&gt;:1.0.0</code> with its own
+	 * activator, which may be <code>null</code> for none, and manifest headers
+	 * that are given as a name followed by its value and replace the defaults
+	 */
+	void installBundle(String name, Class<?> activator, String... headers)
+			throws IOException {
+		writeBundle(repo, name, name, activator, headers);
+	}
+
 	private void installBundle(Path repository, String name, String symbolicName)
 			throws IOException {
+		writeBundle(repository, name, symbolicName, RecorderActivator.class);
+	}
+
+	private void writeBundle(Path repository, String name, String symbolicName,
+			Class<?> activator, String... headers) throws IOException {
 		Path dir = Files.createDirectories(
 				repository.resolve("tck/" + name + "/1.0.0"));
 		Manifest mf = new Manifest();
@@ -235,19 +250,26 @@ final class LauncherHarness {
 		a.putValue("Bundle-ManifestVersion", "2");
 		a.putValue("Bundle-SymbolicName", symbolicName);
 		a.putValue("Bundle-Version", "1.0.0");
-		a.putValue("Bundle-Activator", RecorderActivator.class.getName());
+		if (activator != null) {
+			a.putValue("Bundle-Activator", activator.getName());
+		}
 		a.putValue("Import-Package",
 				"org.osgi.framework,org.osgi.framework.startlevel");
+		for (int i = 0; i < headers.length; i += 2) {
+			a.putValue(headers[i], headers[i + 1]);
+		}
 
-		String entry = RecorderActivator.class.getName().replace('.', '/')
-				+ ".class";
 		try (OutputStream out = Files.newOutputStream(dir.resolve(name + "-1.0.0.jar"));
-				JarOutputStream jar = new JarOutputStream(out, mf);
-				InputStream in = RecorderActivator.class.getClassLoader()
+				JarOutputStream jar = new JarOutputStream(out, mf)) {
+			if (activator != null) {
+				String entry = activator.getName().replace('.', '/') + ".class";
+				try (InputStream in = activator.getClassLoader()
 						.getResourceAsStream(entry)) {
-			jar.putNextEntry(new ZipEntry(entry));
-			in.transferTo(jar);
-			jar.closeEntry();
+					jar.putNextEntry(new ZipEntry(entry));
+					in.transferTo(jar);
+					jar.closeEntry();
+				}
+			}
 		}
 	}
 
@@ -338,6 +360,7 @@ final class LauncherHarness {
 				+ "\"type\":\"artifacts\",\"artifacts\":[{\"id\":\"" + FRAMEWORK_ID
 				+ "\"}]}";
 		private String							stopper;
+		private boolean							complete	= true;
 
 		/** A bundle with optional extra JSON members of the bundle entry */
 		FeatureBuilder bundle(String name, String extraMembers) {
@@ -354,6 +377,12 @@ final class LauncherHarness {
 		FeatureBuilder bundleArtifact(String artifact, String extraMembers) {
 			bundles.add("{\"id\":\"tck:" + artifact + ":1.0.0\""
 					+ (extraMembers == null ? "" : "," + extraMembers) + "}");
+			return this;
+		}
+
+		/** A Feature that is not complete, so a bundle may fail to resolve */
+		FeatureBuilder incomplete() {
+			complete = false;
 			return this;
 		}
 
@@ -411,7 +440,7 @@ final class LauncherHarness {
 			}
 
 			StringBuilder json = new StringBuilder(
-					"{\"id\":\"tck:feature:1.0.0\",\"complete\":true");
+					"{\"id\":\"tck:feature:1.0.0\",\"complete\":" + complete);
 			if (!variables.isEmpty()) {
 				json.append(",\"variables\":{");
 				join(json, variables);

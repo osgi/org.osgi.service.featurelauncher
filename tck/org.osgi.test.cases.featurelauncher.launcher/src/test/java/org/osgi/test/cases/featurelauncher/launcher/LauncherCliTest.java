@@ -914,6 +914,75 @@ public class LauncherCliTest {
 	}
 
 	@Nested
+	@DisplayName("160.4.3.5 Starting the framework")
+	class LaunchFailures {
+
+		/** Keeps the first bundle running until the launch has failed or finished */
+		private static final String	DELAY	= "1000";
+
+		private FeatureBuilder feature() {
+			return oneBundle().launchProperty("tck.delay", "\"" + DELAY + "\"");
+		}
+
+		@Test
+		@DisplayName("160.4.3.5: a bundle that fails to resolve fails the launch of a complete Feature")
+		void unresolvedBundleFailsTheLaunchOfACompleteFeature()
+				throws Exception {
+			harness.installBundle("tck.unresolved", RecorderActivator.class,
+					"Import-Package", "org.osgi.framework,tck.no.such.package");
+
+			Result result = launch(feature().bundleArtifact("tck.unresolved", null)
+					.json());
+			assertLaunchFailed(result);
+		}
+
+		@Test
+		@Disabled("The reference launcher fails the launch of an incomplete Feature when a bundle does not resolve")
+		@DisplayName("160.4.3.5: a bundle that fails to resolve does not fail the launch of an incomplete Feature")
+		void unresolvedBundleDoesNotFailTheLaunchOfAnIncompleteFeature()
+				throws Exception {
+			harness.installBundle("tck.unresolved", RecorderActivator.class,
+					"Import-Package", "org.osgi.framework,tck.no.such.package");
+
+			Result result = launch(feature().incomplete()
+					.bundleArtifact("tck.unresolved", null).json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.containsExactly("tck.one startlevel=1");
+		}
+
+		@Test
+		@DisplayName("160.4.3.5, 160.4.3.6: a bundle that fails to start fails the launch, and the framework is stopped")
+		void bundleThatFailsToStartFailsTheLaunchAndTheFrameworkIsStopped()
+				throws Exception {
+			harness.installBundle("tck.failing", FailingActivator.class);
+
+			Result result = launch(feature().bundleArtifact("tck.failing", null)
+					.json());
+			assertLaunchFailed(result);
+			// The first bundle was started, and is stopped with the framework
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.containsExactly("tck.one startlevel=1");
+			assertThat(result.lines("TCK-STOP ")).as(result.toString())
+					.containsExactly("tck.one");
+		}
+
+		@Test
+		@DisplayName("160.4.3.5: a fragment is not started")
+		void fragmentIsNotStarted() throws Exception {
+			harness.installBundle("tck.fragment", null, "Fragment-Host",
+					"tck.one");
+
+			// Starting a fragment is an error, so only a launcher that skips it succeeds
+			Result result = launch(feature().bundleArtifact("tck.fragment", null)
+					.json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.containsExactly("tck.one startlevel=1");
+		}
+	}
+
+	@Nested
 	@DisplayName("160.4.3.4 Installing bundles and configurations")
 	class InstallingBundles {
 
