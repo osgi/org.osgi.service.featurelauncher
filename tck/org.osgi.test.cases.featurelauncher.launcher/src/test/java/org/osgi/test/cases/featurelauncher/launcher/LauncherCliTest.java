@@ -19,11 +19,13 @@
 package org.osgi.test.cases.featurelauncher.launcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.osgi.test.cases.featurelauncher.launcher.LauncherHarness.FRAMEWORK_ID;
 
 import java.nio.file.Path;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -249,6 +251,26 @@ public class LauncherCliTest {
 		}
 
 		@Test
+		@DisplayName("160.4.2.1: a property whose name starts with a single underscore is not a launch property")
+		void singleUnderscorePropertiesAreNotSetOnTheFramework()
+				throws Exception {
+			FeatureBuilder feature = oneBundle()
+					.launchProperty("_tck.implementation", "\"hidden\"")
+					.launchProperty("_osgi.tck.reserved", "\"hidden\"")
+					.launchProperty("tck.visible", "\"shown\"");
+			Result result = launch(feature.json("_tck.implementation",
+					"_osgi.tck.reserved", "tck.visible",
+					"_osgi_featurelauncher_launchprops_version"));
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.property("tck.visible")).isEqualTo("shown");
+			assertThat(result.property("_tck.implementation")).isEqualTo("null");
+			assertThat(result.property("_osgi.tck.reserved")).isEqualTo("null");
+			// The version of the extension describes it, it is not a property
+			assertThat(result.property("_osgi_featurelauncher_launchprops_version"))
+					.isEqualTo("null");
+		}
+
+		@Test
 		@DisplayName("160.4.2.1: a non-scalar value fails the launch")
 		void nonScalarFrameworkPropertyFailsTheLaunch() throws Exception {
 			assertThat(launch(oneBundle()
@@ -270,6 +292,56 @@ public class LauncherCliTest {
 			assertThat(result.exit).as(result.toString()).isZero();
 			assertThat(result.property("tck.text")).isEqualTo("from-cli");
 			assertThat(result.property("tck.extra")).isEqualTo("added");
+		}
+	}
+
+	@Nested
+	@DisplayName("160.4.2.2 Selecting a framework implementation")
+	class SelectingAFramework {
+
+		/** An artifact that does not exist in any repository */
+		private static final String	MISSING	= "org.osgi.tck:no.such.framework:1.0.0";
+
+		@Test
+		@DisplayName("160.4.2.2: the first listed artifact that can be found is used")
+		void firstFoundArtifactIsUsed() throws Exception {
+			// A mandatory extension with nothing available fails the launch
+			assertLaunchFailed(launch(oneBundle()
+					.frameworkArtifacts("mandatory", MISSING).json()));
+
+			Result result = launch(oneBundle()
+					.frameworkArtifacts("mandatory", MISSING, FRAMEWORK_ID)
+					.json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.isNotEmpty();
+		}
+
+		@Test
+		@DisplayName("160.4.2.2: an artifact that is not a framework is skipped")
+		void artifactThatIsNotAFrameworkIsSkipped() throws Exception {
+			Result result = launch(oneBundle()
+					.frameworkArtifacts("mandatory", "tck:tck.two:1.0.0",
+							FRAMEWORK_ID)
+					.json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.isNotEmpty();
+		}
+
+		@Test
+		@DisplayName("160.4.3.2: a framework named by the feature is used in preference to one on the class path")
+		void featureFrameworkIsPreferredToTheClassPath() throws Exception {
+			harness.useStopEventFramework();
+
+			// The class path framework is used when the feature names none
+			assertLaunchFailed(launch(oneBundle().noLaunchFramework().json(),
+					"-l", "tck.stopevent=ERROR"));
+
+			// So it is not used when the feature does, or it would stop with ERROR
+			Result result = launch(oneBundle().json(), "-l",
+					"tck.stopevent=ERROR");
+			assertThat(result.exit).as(result.toString()).isZero();
 		}
 	}
 
@@ -856,6 +928,33 @@ public class LauncherCliTest {
 			assertThat(result.lines("TCK-START "))
 					.map(line -> line.substring(0, line.indexOf(' ')))
 					.containsExactly("tck.three", "tck.one", "tck.two");
+		}
+
+		@Test
+		@Disabled("The reference launcher fails the launch when the framework finds a bundle to be a duplicate")
+		@DisplayName("160.4.3.4: a bundle that the framework finds to be a duplicate is a success, at the lower start level")
+		void duplicateBundleIsASuccessAtTheLowerStartLevel() throws Exception {
+			harness.installBundle("tck.copy", "tck.one");
+			FeatureBuilder feature = new FeatureBuilder()
+					.bundleArtifact("tck.one", "\"bundleStartLevel\":5")
+					.bundle("tck.copy", "\"bundleStartLevel\":3")
+					.launchProperty(BEGINNING, "\"5\"");
+			Result result = launch(feature.json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			// One bundle, which keeps the lower of the two start levels
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.containsExactly("tck.one startlevel=3");
+
+			// The start level of the one that failed to install is the lower
+			// when it is declared first, too
+			FeatureBuilder reversed = new FeatureBuilder()
+					.bundleArtifact("tck.one", "\"bundleStartLevel\":3")
+					.bundle("tck.copy", "\"bundleStartLevel\":5")
+					.launchProperty(BEGINNING, "\"5\"");
+			Result second = launch(reversed.json());
+			assertThat(second.exit).as(second.toString()).isZero();
+			assertThat(second.lines("TCK-START ")).as(second.toString())
+					.containsExactly("tck.one startlevel=3");
 		}
 	}
 }
