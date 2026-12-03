@@ -964,7 +964,8 @@ fw.waitForStop(0);
         comma and one key and value pair in the same form. A comma that is part of the URI must be written as
         <code>%2C</code>. Repeating <code>-a</code> with the same URI supplies further properties for the same
         artifact repository and does not add another repository. If the same key is supplied more than once for an
-        option then the last occurrence takes precedence. The command must give no special meaning to backslashes or
+        option then the last occurrence takes precedence, and the earlier occurrences are ignored as if they had
+        not been given. The command must give no special meaning to backslashes or
         quotation marks in a value, and must not trim a key or a value. An empty value, as in
         <code>key=</code>, is the empty string. A missing equals sign, an empty key, an empty URI or an empty class name
         means that the arguments are not valid.</para>
