@@ -74,6 +74,11 @@ public final class TckDecorators {
 		public NoPublicConstructor(String unused) {}
 	}
 
+	/** Public and constructible, but not a decorator or an extension handler */
+	public static class NotAHandler {
+		public NotAHandler() {}
+	}
+
 	/** Reports the extension it is called for and passes the feature through */
 	public static class Handler implements FeatureExtensionHandler {
 		@Override

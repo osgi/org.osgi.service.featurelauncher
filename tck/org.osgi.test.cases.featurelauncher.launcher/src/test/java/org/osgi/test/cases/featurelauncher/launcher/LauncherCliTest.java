@@ -743,7 +743,7 @@ public class LauncherCliTest {
 
 		@Test
 		@Disabled("The reference launcher exits with status 1 for a class that is not public or has no public zero-argument constructor")
-		@DisplayName("160.4.2.4: a decorator or extension handler class that cannot be instantiated is invalid arguments")
+		@DisplayName("160.4.2.4: a decorator or extension handler class that is not of the required type or cannot be instantiated is invalid arguments")
 		void unusableClassIsRejected() throws Exception {
 			harness.addToClasspath(TckDecorators.class);
 			String json = withExtension().json();
@@ -763,6 +763,16 @@ public class LauncherCliTest {
 				assertInvalidArguments(
 						launch(json, "-e", "tck-ext=" + unusable));
 			}
+
+			// A class of the wrong type, including one for the other option
+			assertInvalidArguments(launch(json, "-d",
+					TckDecorators.NotAHandler.class.getName()));
+			assertInvalidArguments(launch(json, "-d",
+					TckDecorators.Handler.class.getName()));
+			assertInvalidArguments(launch(json, "-e",
+					"tck-ext=" + TckDecorators.NotAHandler.class.getName()));
+			assertInvalidArguments(launch(json, "-e",
+					"tck-ext=" + TckDecorators.First.class.getName()));
 		}
 	}
 
