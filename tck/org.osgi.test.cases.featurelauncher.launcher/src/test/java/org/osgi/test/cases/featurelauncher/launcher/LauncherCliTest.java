@@ -791,10 +791,14 @@ public class LauncherCliTest {
 					"-e", "tck-ext=" + TckDecorators.Handler.class.getName())
 							.exit).isZero();
 
+			// The mandatory extension is handled, so only the class given with
+			// -d can be the reason for the failure
+			String handler = "tck-ext=" + TckDecorators.Handler.class.getName();
 			for (String unusable : Arrays.asList(
 					TckDecorators.NotPublic.class.getName(),
 					TckDecorators.NoPublicConstructor.class.getName())) {
-				assertInvalidArguments(launch(json, "-d", unusable));
+				assertInvalidArguments(
+						launch(json, "-d", unusable, "-e", handler));
 			}
 			for (String unusable : Arrays.asList(
 					TckDecorators.NotPublicHandler.class.getName(),
@@ -806,9 +810,9 @@ public class LauncherCliTest {
 
 			// A class of the wrong type, including one for the other option
 			assertInvalidArguments(launch(json, "-d",
-					TckDecorators.NotAHandler.class.getName()));
+					TckDecorators.NotAHandler.class.getName(), "-e", handler));
 			assertInvalidArguments(launch(json, "-d",
-					TckDecorators.Handler.class.getName()));
+					TckDecorators.Handler.class.getName(), "-e", handler));
 			assertInvalidArguments(launch(json, "-e",
 					"tck-ext=" + TckDecorators.NotAHandler.class.getName()));
 			assertInvalidArguments(launch(json, "-e",
