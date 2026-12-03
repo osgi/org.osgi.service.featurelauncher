@@ -46,6 +46,10 @@ final class LauncherHarness {
 
 	static final String	LAUNCHER_PROPERTY			= "featurelauncher.jar";
 	static final String	FRAMEWORK_VERSION_PROPERTY	= "framework.version";
+	static final String	CONFIGADMIN_VERSION_PROPERTY	= "configadmin.version";
+	/** The Configuration Admin that the harness puts in the repository */
+	static final String	CONFIGADMIN_ID				= "org.apache.felix:org.apache.felix.configadmin:"
+			+ System.getProperty(CONFIGADMIN_VERSION_PROPERTY);
 	static final String	FRAMEWORK_ID				= "org.apache.felix:org.apache.felix.framework:"
 			+ frameworkVersion();
 
@@ -273,6 +277,28 @@ final class LauncherHarness {
 		}
 	}
 
+	/** Puts Apache Felix Configuration Admin in the repository as <code>CONFIGADMIN_ID</code> */
+	void installConfigurationAdmin() throws IOException {
+		Class<?> factory;
+		try {
+			factory = Class.forName("org.apache.felix.cm.impl.ConfigurationAdminFactory");
+		} catch (ClassNotFoundException e) {
+			throw new IllegalStateException(e);
+		}
+		Path jar;
+		try {
+			jar = Paths.get(factory.getProtectionDomain().getCodeSource()
+					.getLocation().toURI());
+		} catch (Exception e) {
+			throw new IllegalStateException(e);
+		}
+		String version = System.getProperty(CONFIGADMIN_VERSION_PROPERTY);
+		Path dir = Files.createDirectories(repo
+				.resolve("org/apache/felix/org.apache.felix.configadmin/" + version));
+		Files.copy(jar,
+				dir.resolve("org.apache.felix.configadmin-" + version + ".jar"));
+	}
+
 	private void installFramework() throws IOException {
 		Class<?> factory;
 		try {
@@ -383,6 +409,13 @@ final class LauncherHarness {
 		/** A Feature that is not complete, so a bundle may fail to resolve */
 		FeatureBuilder incomplete() {
 			complete = false;
+			return this;
+		}
+
+		/** A bundle with the given Maven coordinates, which does not stop the framework */
+		FeatureBuilder bundleId(String id, String extraMembers) {
+			bundles.add("{\"id\":\"" + id + "\""
+					+ (extraMembers == null ? "" : "," + extraMembers) + "}");
 			return this;
 		}
 

@@ -49,6 +49,13 @@
 			<version>${revision}</version>
 			<scope>test</scope>
 		</dependency>
+		<!-- Provides the configurations for the tests that need Configuration Admin -->
+		<dependency>
+			<groupId>org.apache.felix</groupId>
+			<artifactId>org.apache.felix.configadmin</artifactId>
+			<version>${org.apache.felix.configadmin.version}</version>
+			<scope>test</scope>
+		</dependency>
 		<!-- The framework the launched Feature runs in, and the OSGi API the test bundle compiles against -->
 		<dependency>
 			<groupId>org.apache.felix</groupId>
@@ -99,6 +106,7 @@
 					<systemPropertyVariables>
 						<featurelauncher.jar>${featurelauncher.jar}</featurelauncher.jar>
 						<framework.version>${org.apache.felix.framework.version}</framework.version>
+						<configadmin.version>${org.apache.felix.configadmin.version}</configadmin.version>
 					</systemPropertyVariables>
 				</configuration>
 			</plugin>
