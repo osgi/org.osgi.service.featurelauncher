@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.osgi.test.cases.featurelauncher.launcher.LauncherHarness.FeatureBuilder;
 import org.osgi.test.cases.featurelauncher.launcher.LauncherHarness.Result;
@@ -342,6 +344,9 @@ public class LauncherCliTest {
 			assertThat(result.property("tck.empty")).isEmpty();
 		}
 
+		// The JDK does not escape embedded quotation marks when it starts a
+		// process on Windows, so java.exe would remove them from the arguments
+		@DisabledOnOs(OS.WINDOWS)
 		@Test
 		@DisplayName("160.4.2.4: backslashes and quotation marks in a value are literal")
 		void backslashesAndQuotesAreLiteral() throws Exception {
@@ -498,6 +503,9 @@ public class LauncherCliTest {
 			assertThat(result.lines("TCK-START ")).hasSize(2);
 		}
 
+		// The JDK does not escape embedded quotation marks when it starts a
+		// process on Windows, so java.exe would remove them from the arguments
+		@DisabledOnOs(OS.WINDOWS)
 		@Test
 		@DisplayName("160.4.2.4: the feature may be given as an argument instead of a file")
 		void featureJsonArgumentIsAccepted() throws Exception {
