@@ -91,6 +91,25 @@
 							</artifactItems>
 						</configuration>
 					</execution>
+					<execution>
+						<id>copy-equinox</id>
+						<phase>generate-test-resources</phase>
+						<goals>
+							<goal>copy</goal>
+						</goals>
+						<configuration>
+							<!-- A second framework, for the tests of which one the launcher chooses -->
+							<artifactItems>
+								<artifactItem>
+									<groupId>org.eclipse.platform</groupId>
+									<artifactId>org.eclipse.osgi</artifactId>
+									<version>${org.eclipse.osgi.version}</version>
+									<outputDirectory>${project.build.directory}/equinox</outputDirectory>
+									<destFileName>equinox.jar</destFileName>
+								</artifactItem>
+							</artifactItems>
+						</configuration>
+					</execution>
 				</executions>
 			</plugin>
 			<plugin>
@@ -107,6 +126,8 @@
 						<featurelauncher.jar>${featurelauncher.jar}</featurelauncher.jar>
 						<framework.version>${org.apache.felix.framework.version}</framework.version>
 						<configadmin.version>${org.apache.felix.configadmin.version}</configadmin.version>
+						<equinox.jar>${project.build.directory}/equinox/equinox.jar</equinox.jar>
+						<equinox.version>${org.eclipse.osgi.version}</equinox.version>
 					</systemPropertyVariables>
 				</configuration>
 			</plugin>
