@@ -168,7 +168,14 @@ final class LauncherHarness {
 
 	private static String mainClass(Path launcher) throws IOException {
 		try (JarFile jar = new JarFile(launcher.toFile())) {
-			return jar.getManifest().getMainAttributes().getValue("Main-Class");
+			String main = jar.getManifest().getMainAttributes()
+					.getValue("Main-Class");
+			if (main == null) {
+				throw new IllegalStateException(
+						"The launcher JAR has no Main-Class in its manifest: "
+								+ launcher);
+			}
+			return main;
 		}
 	}
 
