@@ -24,7 +24,6 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -212,7 +211,6 @@ public class LauncherCliTest {
 	class UsingTheLauncher {
 
 		@Test
-		@Disabled("The reference launcher keeps the framework running when a bundle cannot be located, instead of failing the launch")
 		@DisplayName("160.4.2: a bundle that cannot be located fails the launch")
 		void missingBundleArtifactFailsTheLaunch() throws Exception {
 			assertThat(launch(oneBundle().json()).exit).isZero();
@@ -312,7 +310,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher does not reject an unconvertible value with exit status 2 (pull request 66)")
 		@DisplayName("160.4.2.4: a value that cannot be converted is rejected")
 		void unconvertibleConfigurationValueIsRejected() throws Exception {
 			String json = oneBundle().json();
@@ -384,7 +381,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher does not reject an empty key (pull request 66)")
 		@DisplayName("160.4.2.4: a value without an equals sign or with an empty key is invalid")
 		void missingEqualsSignOrEmptyKeyIsInvalid() throws Exception {
 			String json = oneBundle().json();
@@ -418,7 +414,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher does not convert -v values to the type of the default (pull request 66)")
 		@DisplayName("160.4.2.4: a variable takes the type of its default and a null default is a String")
 		void variableTakesTheTypeOfItsDefault() throws Exception {
 			FeatureBuilder feature = oneBundle().variable("text", "\"x\"")
@@ -459,7 +454,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher does not convert repository properties to their documented type (pull request 66)")
 		@DisplayName("160.4.2.4: a repository property takes its documented type")
 		void repositoryPropertiesTakeTheirDocumentedType() throws Exception {
 			String json = oneBundle().json();
@@ -476,7 +470,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher splits a repository property value at commas (pull request 66)")
 		@DisplayName("160.4.2.4: a repository property value may contain commas and a URI needs a comma written as %2C")
 		void repositoryPropertyValueMayContainCommas() throws Exception {
 			String json = oneBundle().json();
@@ -504,7 +497,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher does not wait for a framework restarted after STOPPED_UPDATE (pull request 66)")
 		@DisplayName("160.4.2.4: a framework that stops for an update is waited for until it stops again")
 		void updateRestartIsWaitedFor() throws Exception {
 			FeatureBuilder feature = oneBundle().launchProperty("tck.restart",
@@ -646,7 +638,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher exits with status 2, which is for invalid arguments, when the feature JSON cannot be read")
 		@DisplayName("160.4.2.4: feature JSON that cannot be read is a failed launch")
 		void malformedFeatureJsonIsALaunchFailure() throws Exception {
 			String json = oneBundle().json();
@@ -747,7 +738,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher checks every -e value, not only the last for each extension")
 		@DisplayName("160.4.2.4: only the last -e for an extension takes effect, so an earlier one is not checked")
 		void lastExtensionHandlerTakesPrecedence() throws Exception {
 			harness.addToClasspath(TckDecorators.class);
@@ -765,7 +755,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher exits with status 0 whatever FrameworkEvent type the framework stops with")
 		@DisplayName("160.4.2.4: a framework that stops with ERROR or STOPPED_BOOTCLASSPATH_MODIFIED fails the command")
 		void stopEventsSetTheExitStatus() throws Exception {
 			harness.useStopEventFramework();
@@ -815,7 +804,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher exits with status 1 for a class that is not public or has no public zero-argument constructor")
 		@DisplayName("160.4.2.4: a decorator or extension handler class that is not of the required type or cannot be instantiated is invalid arguments")
 		void unusableClassIsRejected() throws Exception {
 			harness.addToClasspath(TckDecorators.class);
