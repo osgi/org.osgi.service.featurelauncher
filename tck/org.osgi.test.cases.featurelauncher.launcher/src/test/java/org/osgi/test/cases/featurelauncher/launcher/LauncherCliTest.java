@@ -509,19 +509,25 @@ public class LauncherCliTest {
 		@Test
 		@DisplayName("160.4.2.4: every long option name is accepted, with a separate value or after an equals sign")
 		void longOptionNamesAreAccepted() throws Exception {
-			FeatureBuilder feature = oneBundle()
+			// The harness always passes its own repository, so the bundle is
+			// in another one that only the long option can supply
+			Path other = harness.createRepository("other");
+			harness.installBundle(other, "tck.long");
+			FeatureBuilder feature = new FeatureBuilder()
+					.bundle("tck.long", null)
 					.variable("greeting", "\"hello\"")
 					.launchProperty("tck.greeting", "\"${greeting}\"");
 			String file = harness
 					.writeFeature(feature.json("tck.greeting", "tck.a"))
 					.toString();
-			String repo = harness.repositoryUri();
+			String repo = other.toUri().toString();
 
 			Result separate = harness.run("--feature-file", file,
 					"--artifact-repository", repo, "--launch-property",
 					"tck.a=1", "--variable-override", "greeting=world",
 					"--configuration", "configuration.timeout=1000");
 			assertThat(separate.exit).as(separate.toString()).isZero();
+			assertThat(separate.lines("TCK-START ")).hasSize(1);
 			assertThat(separate.property("tck.a")).isEqualTo("1");
 			assertThat(separate.property("tck.greeting")).isEqualTo("world");
 
@@ -531,6 +537,7 @@ public class LauncherCliTest {
 					"--variable-override=greeting=again",
 					"--configuration=configuration.timeout=1000");
 			assertThat(equals.exit).as(equals.toString()).isZero();
+			assertThat(equals.lines("TCK-START ")).hasSize(1);
 			assertThat(equals.property("tck.a")).isEqualTo("2");
 			assertThat(equals.property("tck.greeting")).isEqualTo("again");
 		}
