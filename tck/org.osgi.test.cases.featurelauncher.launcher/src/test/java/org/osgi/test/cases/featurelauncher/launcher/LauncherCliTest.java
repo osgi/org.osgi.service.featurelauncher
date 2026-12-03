@@ -343,6 +343,60 @@ public class LauncherCliTest {
 					"tck.stopevent=ERROR");
 			assertThat(result.exit).as(result.toString()).isZero();
 		}
+
+		private static final String	VENDOR	= "org.osgi.framework.vendor";
+
+		/** The vendor of the framework that a launch used, for the vendor key */
+		private String vendor(Result result) {
+			assertThat(result.exit).as(result.toString()).isZero();
+			return result.property(VENDOR);
+		}
+
+		@Test
+		@DisplayName("160.4.3.2: the first suitable framework on the class path is used")
+		void firstFrameworkOnTheClassPathIsUsed() throws Exception {
+			String json = oneBundle().noLaunchFramework().json(VENDOR);
+
+			// Equinox is ahead of Felix on the class path
+			harness.addToClasspath(LauncherHarness.equinoxJar());
+			harness.addFrameworkToClasspath();
+			assertThat(vendor(launch(json))).containsIgnoringCase("Eclipse");
+		}
+
+		@Test
+		@DisplayName("160.4.3.2: the first suitable framework on the class path is used, whichever it is")
+		void classPathOrderDecidesWhichFrameworkIsUsed() throws Exception {
+			String json = oneBundle().noLaunchFramework().json(VENDOR);
+
+			// With Felix ahead of Equinox, so it is the order and not the framework
+			harness.addFrameworkToClasspath();
+			harness.addToClasspath(LauncherHarness.equinoxJar());
+			assertThat(vendor(launch(json))).containsIgnoringCase("Apache");
+		}
+
+		@Test
+		@DisplayName("160.4.2.2: the first listed artifact is used when more than one is available")
+		void firstListedFrameworkIsUsedWhenBothAreAvailable() throws Exception {
+			harness.installEquinox();
+
+			String equinoxFirst = oneBundle().frameworkArtifacts("mandatory",
+					LauncherHarness.EQUINOX_ID, FRAMEWORK_ID).json(VENDOR);
+			assertThat(vendor(launch(equinoxFirst))).containsIgnoringCase("Eclipse");
+
+			String felixFirst = oneBundle().frameworkArtifacts("mandatory",
+					FRAMEWORK_ID, LauncherHarness.EQUINOX_ID).json(VENDOR);
+			assertThat(vendor(launch(felixFirst))).containsIgnoringCase("Apache");
+		}
+
+		@Test
+		@DisplayName("160.4.3.2: a framework named by the feature is used in preference to the first on the class path")
+		void featureFrameworkIsPreferredToAnotherOnTheClassPath()
+				throws Exception {
+			harness.addToClasspath(LauncherHarness.equinoxJar());
+
+			String json = oneBundle().json(VENDOR);
+			assertThat(vendor(launch(json))).containsIgnoringCase("Apache");
+		}
 	}
 
 	@Nested
@@ -965,6 +1019,20 @@ public class LauncherCliTest {
 					.containsExactly("tck.one startlevel=1");
 			assertThat(result.lines("TCK-STOP ")).as(result.toString())
 					.containsExactly("tck.one");
+		}
+
+		@Test
+		@DisplayName("160.4.3.5: an extension bundle is not started")
+		void extensionBundleIsNotStarted() throws Exception {
+			// An extension bundle may have no imports, so the default is left out
+			harness.installBundle("tck.extension", null, "Import-Package", null,
+					"Fragment-Host", "system.bundle;extension:=framework");
+
+			Result result = launch(feature().bundleArtifact("tck.extension", null)
+					.json());
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.containsExactly("tck.one startlevel=1");
 		}
 
 		@Test

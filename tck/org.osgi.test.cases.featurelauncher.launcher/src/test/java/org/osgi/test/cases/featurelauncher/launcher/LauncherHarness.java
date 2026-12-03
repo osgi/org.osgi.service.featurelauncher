@@ -50,6 +50,11 @@ final class LauncherHarness {
 	/** The Configuration Admin that the harness puts in the repository */
 	static final String	CONFIGADMIN_ID				= "org.apache.felix:org.apache.felix.configadmin:"
 			+ System.getProperty(CONFIGADMIN_VERSION_PROPERTY);
+	static final String	EQUINOX_JAR_PROPERTY		= "equinox.jar";
+	static final String	EQUINOX_VERSION_PROPERTY	= "equinox.version";
+	/** The Eclipse Equinox framework that the harness can put in the repository */
+	static final String	EQUINOX_ID					= "org.eclipse.platform:org.eclipse.osgi:"
+			+ System.getProperty(EQUINOX_VERSION_PROPERTY);
 	static final String	FRAMEWORK_ID				= "org.apache.felix:org.apache.felix.framework:"
 			+ frameworkVersion();
 
@@ -171,6 +176,37 @@ final class LauncherHarness {
 		}
 	}
 
+	/** The path of the Eclipse Equinox JAR that the pom copies */
+	static Path equinoxJar() {
+		String path = System.getProperty(EQUINOX_JAR_PROPERTY);
+		if (path == null || path.isEmpty()
+				|| !Files.isRegularFile(Paths.get(path))) {
+			throw new IllegalStateException("Set the system property "
+					+ EQUINOX_JAR_PROPERTY
+					+ " to the JAR of Eclipse Equinox, it was: " + path);
+		}
+		return Paths.get(path);
+	}
+
+	/** Puts Eclipse Equinox in the repository as <code>EQUINOX_ID</code> */
+	void installEquinox() throws IOException {
+		String version = System.getProperty(EQUINOX_VERSION_PROPERTY);
+		Path dir = Files.createDirectories(
+				repo.resolve("org/eclipse/platform/org.eclipse.osgi/" + version));
+		Files.copy(equinoxJar(),
+				dir.resolve("org.eclipse.osgi-" + version + ".jar"));
+	}
+
+	/** Puts a JAR on the class path of the launcher, after those already there */
+	void addToClasspath(Path jar) {
+		classpath.add(jar);
+	}
+
+	/** Puts the framework that the Feature runs in on the class path of the launcher */
+	void addFrameworkToClasspath() {
+		classpath.add(frameworkJar);
+	}
+
 	/**
 	 * Runs the launcher with a framework from the class path, in place of the
 	 * one in the Feature, that reports the <code>FrameworkEvent</code> type
@@ -232,7 +268,8 @@ final class LauncherHarness {
 	/**
 	 * Installs a bundle as <code>tck:&lt;name&gt;:1.0.0</code> with its own
 	 * activator, which may be <code>null</code> for none, and manifest headers
-	 * that are given as a name followed by its value and replace the defaults
+	 * that are given as a name followed by its value, which replaces the default, or
+	 * <code>null</code> to leave the header out
 	 */
 	void installBundle(String name, Class<?> activator, String... headers)
 			throws IOException {
@@ -260,7 +297,11 @@ final class LauncherHarness {
 		a.putValue("Import-Package",
 				"org.osgi.framework,org.osgi.framework.startlevel");
 		for (int i = 0; i < headers.length; i += 2) {
-			a.putValue(headers[i], headers[i + 1]);
+			if (headers[i + 1] == null) {
+				a.remove(new Attributes.Name(headers[i]));
+			} else {
+				a.putValue(headers[i], headers[i + 1]);
+			}
 		}
 
 		try (OutputStream out = Files.newOutputStream(dir.resolve(name + "-1.0.0.jar"));
