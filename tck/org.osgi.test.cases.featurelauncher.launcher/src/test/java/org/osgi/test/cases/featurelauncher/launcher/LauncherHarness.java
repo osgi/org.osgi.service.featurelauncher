@@ -172,6 +172,10 @@ final class LauncherHarness {
 	 * one in the Feature, that reports the <code>FrameworkEvent</code> type
 	 * given by the <code>tck.stopevent</code> launch property when it stops.
 	 * The Feature must not have a <code>launch-framework</code> extension.
+	 * <p>
+	 * The launcher JAR is first on the class path and the launcher uses the
+	 * first framework factory that it finds, so the launcher JAR must not
+	 * contain a framework factory service of its own.
 	 */
 	void useStopEventFramework() throws IOException {
 		Path dir = Files.createDirectories(root.resolve("stop-event"));
