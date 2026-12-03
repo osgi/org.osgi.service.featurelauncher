@@ -214,13 +214,26 @@ final class LauncherHarness {
 	}
 
 	void installBundle(Path repository, String name) throws IOException {
+		installBundle(repository, name, name);
+	}
+
+	/**
+	 * Installs a bundle as <code>tck:&lt;artifact&gt;:1.0.0</code> with the
+	 * given symbolic name, so that two artifacts can hold the same bundle
+	 */
+	void installBundle(String artifact, String symbolicName) throws IOException {
+		installBundle(repo, artifact, symbolicName);
+	}
+
+	private void installBundle(Path repository, String name, String symbolicName)
+			throws IOException {
 		Path dir = Files.createDirectories(
 				repository.resolve("tck/" + name + "/1.0.0"));
 		Manifest mf = new Manifest();
 		Attributes a = mf.getMainAttributes();
 		a.put(Attributes.Name.MANIFEST_VERSION, "1.0");
 		a.putValue("Bundle-ManifestVersion", "2");
-		a.putValue("Bundle-SymbolicName", name);
+		a.putValue("Bundle-SymbolicName", symbolicName);
 		a.putValue("Bundle-Version", "1.0.0");
 		a.putValue("Bundle-Activator", RecorderActivator.class.getName());
 		a.putValue("Import-Package",
@@ -321,7 +334,9 @@ final class LauncherHarness {
 		private final Map<String,String>		variables	= new LinkedHashMap<>();
 		private final List<String>				extensions	= new ArrayList<>();
 		private final Map<String,String>		configurations	= new LinkedHashMap<>();
-		private boolean							launchFramework	= true;
+		private String							launchFramework	= "{\"kind\":\"mandatory\","
+				+ "\"type\":\"artifacts\",\"artifacts\":[{\"id\":\"" + FRAMEWORK_ID
+				+ "\"}]}";
 		private String							stopper;
 
 		/** A bundle with optional extra JSON members of the bundle entry */
@@ -329,6 +344,16 @@ final class LauncherHarness {
 			bundles.add("{\"id\":\"tck:" + name + ":1.0.0\""
 					+ (extraMembers == null ? "" : "," + extraMembers) + "}");
 			stopper = name;
+			return this;
+		}
+
+		/**
+		 * A bundle from the artifact of the given name, which is not the one
+		 * that stops the framework
+		 */
+		FeatureBuilder bundleArtifact(String artifact, String extraMembers) {
+			bundles.add("{\"id\":\"tck:" + artifact + ":1.0.0\""
+					+ (extraMembers == null ? "" : "," + extraMembers) + "}");
 			return this;
 		}
 
@@ -356,7 +381,19 @@ final class LauncherHarness {
 
 		/** Leaves out the framework, so the launcher uses one on its class path */
 		FeatureBuilder noLaunchFramework() {
-			launchFramework = false;
+			launchFramework = null;
+			return this;
+		}
+
+		/** The artifacts of the <code>launch-framework</code> extension, in order */
+		FeatureBuilder frameworkArtifacts(String kind, String... ids) {
+			StringBuilder artifacts = new StringBuilder();
+			for (String id : ids) {
+				artifacts.append(artifacts.length() == 0 ? "" : ",")
+						.append("{\"id\":\"").append(id).append("\"}");
+			}
+			launchFramework = "{\"kind\":\"" + kind
+					+ "\",\"type\":\"artifacts\",\"artifacts\":[" + artifacts + "]}";
 			return this;
 		}
 
@@ -388,10 +425,9 @@ final class LauncherHarness {
 			json.append(",\"bundles\":[").append(String.join(",", bundles))
 					.append("]");
 			json.append(",\"extensions\":{");
-			if (launchFramework) {
-				json.append("\"launch-framework\":{\"kind\":\"mandatory\","
-						+ "\"type\":\"artifacts\",\"artifacts\":[{\"id\":\""
-						+ FRAMEWORK_ID + "\"}]},");
+			if (launchFramework != null) {
+				json.append("\"launch-framework\":").append(launchFramework)
+						.append(",");
 			}
 			json.append("\"framework-launching-properties\":{"
 					+ "\"kind\":\"mandatory\",\"type\":\"json\",\"json\":{"
