@@ -841,6 +841,15 @@ fw.waitForStop(0);
         to be launched from the command line. The general syntax for this command is:</para>
         
         <programlisting>java -jar &lt;impl jar&gt; [opts] [&lt;feature json&gt;]</programlisting>
+
+        <para>The Java launcher ignores the class path when it runs an executable <code>JAR</code>, so the
+        classes named for the <code>-d</code> and <code>-e</code> options can only be found if they are in the
+        implementation <code>JAR</code> or on the class path of its manifest. To make other classes available
+        the command may instead be run as follows, where <code>&lt;class path&gt;</code> holds the
+        implementation <code>JAR</code> and the classes, and <code>&lt;main class&gt;</code> is the
+        <code>Main-Class</code> of the manifest of the implementation <code>JAR</code>:</para>
+
+        <programlisting>java -cp &lt;class path&gt; &lt;main class&gt; [opts] [&lt;feature json&gt;]</programlisting>
         
         <para>In the above definition <code>&lt;feature json&gt;</code> is the JSON representation of
         the Feature to be launched, and <code>opts</code> are command line options. 
