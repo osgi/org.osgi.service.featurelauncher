@@ -134,6 +134,11 @@ final class LauncherHarness {
 		return repo.toUri().toString();
 	}
 
+	/** An empty repository, other than the one the harness always passes */
+	Path createRepository(String name) throws IOException {
+		return Files.createDirectories(root.resolve(name));
+	}
+
 	/** A repository whose directory name contains a comma */
 	Path createCommaRepository() throws IOException {
 		return Files.createDirectories(root.resolve("comma,repo"));
