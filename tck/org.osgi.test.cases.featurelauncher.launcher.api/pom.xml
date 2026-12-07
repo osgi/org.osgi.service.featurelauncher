@@ -1,0 +1,118 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.osgi.tck</groupId>
+		<artifactId>org.osgi.tck.service.featurelauncher</artifactId>
+		<version>${revision}</version>
+	</parent>
+	<groupId>org.osgi.tck</groupId>
+	<artifactId>org.osgi.test.cases.featurelauncher.launcher.api</artifactId>
+
+	<description>
+		Tests the Java API of the Feature Launcher, in the same JVM and outside
+		OSGi, with the implementation found by the ServiceLoader. Three
+		artifacts are on the class path with their dependencies: the one that
+		provides the FeatureLauncher service (featurelauncher.launcher.*), the
+		one that provides the Artifact Repository Factory (featurelauncher.repository.*)
+		and the one that provides the Feature Service that the launcher needs
+		(featurelauncher.featureservice.*). The tests use their own Feature Service to
+		read Features,
+		each with a groupId, artifactId, version and classifier property that can be
+		overridden to test another implementation. An implementation that provides
+		all three in one artifact sets all three to it. An OSGi framework is on the
+		class path as well, as the test uses it to run the Feature.
+	</description>
+
+	<properties>
+		<maven.compiler.release>17</maven.compiler.release>
+		<featurelauncher.launcher.groupId>org.eclipse.osgi-technology.featurelauncher.launch</featurelauncher.launcher.groupId>
+		<featurelauncher.launcher.artifactId>launcher</featurelauncher.launcher.artifactId>
+		<featurelauncher.launcher.version>1.0.0-SNAPSHOT</featurelauncher.launcher.version>
+		<!-- Empty means no classifier -->
+		<featurelauncher.launcher.classifier></featurelauncher.launcher.classifier>
+		<featurelauncher.repository.groupId>org.eclipse.osgi-technology.featurelauncher.repository</featurelauncher.repository.groupId>
+		<featurelauncher.repository.artifactId>artifact.maven</featurelauncher.repository.artifactId>
+		<featurelauncher.repository.version>1.0.0-SNAPSHOT</featurelauncher.repository.version>
+		<featurelauncher.repository.classifier></featurelauncher.repository.classifier>
+		<featurelauncher.featureservice.groupId>org.eclipse.osgi-technology.featurelauncher.featureservice</featurelauncher.featureservice.groupId>
+		<featurelauncher.featureservice.artifactId>base</featurelauncher.featureservice.artifactId>
+		<featurelauncher.featureservice.version>1.0.0-SNAPSHOT</featurelauncher.featureservice.version>
+		<featurelauncher.featureservice.classifier></featurelauncher.featureservice.classifier>
+	</properties>
+
+	<dependencies>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.assertj</groupId>
+			<artifactId>assertj-core</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.osgi</groupId>
+			<artifactId>org.osgi.service.featurelauncher</artifactId>
+			<version>${revision}</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- The implementation under test, found with the ServiceLoader -->
+		<dependency>
+			<groupId>${featurelauncher.launcher.groupId}</groupId>
+			<artifactId>${featurelauncher.launcher.artifactId}</artifactId>
+			<version>${featurelauncher.launcher.version}</version>
+			<classifier>${featurelauncher.launcher.classifier}</classifier>
+			<scope>test</scope>
+		</dependency>
+		<!-- Provides the Artifact Repository Factory -->
+		<dependency>
+			<groupId>${featurelauncher.repository.groupId}</groupId>
+			<artifactId>${featurelauncher.repository.artifactId}</artifactId>
+			<version>${featurelauncher.repository.version}</version>
+			<classifier>${featurelauncher.repository.classifier}</classifier>
+			<scope>test</scope>
+		</dependency>
+		<!-- Provides a Feature Service for the implementation to use, if it does not bring one -->
+		<dependency>
+			<groupId>${featurelauncher.featureservice.groupId}</groupId>
+			<artifactId>${featurelauncher.featureservice.artifactId}</artifactId>
+			<version>${featurelauncher.featureservice.version}</version>
+			<classifier>${featurelauncher.featureservice.classifier}</classifier>
+			<scope>test</scope>
+		</dependency>
+		<!-- The Feature Service that the tests themselves use to read Features, not the one under test -->
+		<dependency>
+			<groupId>org.apache.felix</groupId>
+			<artifactId>org.apache.felix.feature</artifactId>
+			<version>${org.apache.felix.feature.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- The framework that the launcher uses when the Feature names none -->
+		<dependency>
+			<groupId>org.apache.felix</groupId>
+			<artifactId>org.apache.felix.framework</artifactId>
+			<version>${org.apache.felix.framework.version}</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- Report the display names, which carry the specification section numbers -->
+					<statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+						<usePhrasedTestSuiteClassName>true</usePhrasedTestSuiteClassName>
+						<usePhrasedTestCaseClassName>true</usePhrasedTestCaseClassName>
+						<usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+					</statelessTestsetReporter>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>
