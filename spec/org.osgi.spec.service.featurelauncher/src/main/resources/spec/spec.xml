@@ -1130,13 +1130,18 @@ fw.waitForStop(0);
         linkend="service.featurelauncher-start.levels" xrefstyle="hyperlink"/>, then
         the Feature Launcher must ensure that the start level is correctly set for
         each installed bundle. If no start level metadata or extension is defined 
-        then all bundles are installed with the framework default start level.</para>
+        then all bundles are installed with the framework default start level, which
+        is the initial bundle start level of the framework.</para>
         
         <para>If the installation of a bundle fails because it is determined by
         the framework to be a duplicate of an existing bundle then the Feature Launcher
         must treat the installation as a success. The start level of such a bundle
-        must be set to the lower of its current value and the start level defined
-        for the feature bundle that failed to install.</para>
+        must be set to the lower of its current value and the start level that applies
+        to the feature bundle that failed to install. This is the value of its start
+        level metadata or, if it has none, the default start level that applies to
+        the bundles of the feature. A bundle ID that is listed more than once in the
+        feature is treated in the same way: the bundle is installed once, and its
+        start level is the lowest of those that apply to its entries.</para>
 
         <para>If a Feature defines one or more Feature Configurations then these cannot be
         guaranteed to be made available until the <xref 
@@ -1965,8 +1970,10 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
           the framework to be a duplicate of an existing bundle then the Feature Runtime
           must treat the installation as a success and add the ID as an alias for the existing
           Installed Bundle. The start level of such a bundle
-          must be set to the lower of its current value and the start level defined
-          for the feature bundle that failed to install.</para>
+          must be set to the lower of its current value and the start level that applies
+          to the feature bundle that failed to install, which is the value of its start
+          level metadata or, if it has none, the default start level that applies to
+          the bundles of the feature.</para>
           
           <para>Once the installation of bundles is complete the Feature Runtime must
           uninstall any bundles which were identified for removal as part of any 
