@@ -109,8 +109,14 @@ public class ConfigReporter implements BundleActivator {
 			}
 		}
 		sorted.forEach((k, v) -> line.append(' ').append(k).append('=')
-				.append(v));
+				.append(v).append(typeOf(v)));
 		System.out.println(line);
+	}
+
+	// A String is the default, so only another type is named: 5(Long)
+	private static String typeOf(Object value) {
+		return value instanceof String ? ""
+				: "(" + value.getClass().getSimpleName() + ")";
 	}
 
 	@Override
