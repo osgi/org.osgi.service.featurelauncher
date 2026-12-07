@@ -1006,13 +1006,13 @@ public class LauncherCliTest {
 		@DisplayName("160.4.3.4: the configurations of the Feature are created when Configuration Admin is registered")
 		void configurationsAreCreated() throws Exception {
 			String json = feature(1).configuration("tck.pid",
-					"{\"tck.key\":\"value\",\"tck.number\":5,\"tck.flag\":true}")
+					"{\"tck.key\":\"value\",\"tck.number:Long\":5,\"tck.flag\":true}")
 					.json();
 
 			Result result = launch(json);
 			assertThat(result.exit).as(result.toString()).isZero();
 			assertThat(result.lines("TCK-CONFIG ")).as(result.toString())
-					.containsExactly("tck.pid - tck.flag=true tck.key=value tck.number=5");
+					.containsExactly("tck.pid - tck.flag=true(Boolean) tck.key=value tck.number=5(Long)");
 		}
 
 		@Test
@@ -1026,10 +1026,9 @@ public class LauncherCliTest {
 			Result result = launch(json);
 			assertThat(result.exit).as(result.toString()).isZero();
 			assertThat(result.lines("TCK-CONFIG ")).as(result.toString())
-					.hasSize(2)
-					.allMatch(line -> line.contains(" tck.factory tck.key="))
-					.anyMatch(line -> line.endsWith("tck.key=first"))
-					.anyMatch(line -> line.endsWith("tck.key=second"));
+					.containsExactlyInAnyOrder(
+							"tck.factory~one tck.factory tck.key=first",
+							"tck.factory~two tck.factory tck.key=second");
 		}
 
 		@Test
@@ -1064,8 +1063,8 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@DisplayName("160.4.3.5: a configuration.timeout that is long enough is waited for")
-		void configurationsAreCreatedWithinTheTimeout() throws Exception {
+		@DisplayName("160.4.3.5: a long configuration.timeout does not prevent the configurations being created")
+		void configurationsAreCreatedWithALongTimeout() throws Exception {
 			String json = feature(1)
 					.configuration("tck.pid", "{\"tck.key\":\"value\"}").json();
 
