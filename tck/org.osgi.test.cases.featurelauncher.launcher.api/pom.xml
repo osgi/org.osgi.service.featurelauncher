@@ -104,6 +104,13 @@
 			<version>1.6.1</version>
 			<scope>test</scope>
 		</dependency>
+		<!-- Provides Configuration Admin to the launched framework, for the configurations of a Feature -->
+		<dependency>
+			<groupId>org.apache.felix</groupId>
+			<artifactId>org.apache.felix.configadmin</artifactId>
+			<version>${org.apache.felix.configadmin.version}</version>
+			<scope>test</scope>
+		</dependency>
 		<!-- The framework that the launcher uses when the Feature names none -->
 		<dependency>
 			<groupId>org.apache.felix</groupId>
