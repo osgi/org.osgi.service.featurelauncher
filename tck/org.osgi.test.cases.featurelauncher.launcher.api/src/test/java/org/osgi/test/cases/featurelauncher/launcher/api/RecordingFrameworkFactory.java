@@ -20,6 +20,7 @@ package org.osgi.test.cases.featurelauncher.launcher.api;
 
 import java.util.List;
 import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.osgi.framework.launch.Framework;
@@ -45,7 +46,13 @@ public class RecordingFrameworkFactory implements FrameworkFactory {
 
 	@Override
 	public Framework newFramework(Map<String,String> configuration) {
-		Framework framework = new org.apache.felix.framework.FrameworkFactory()
+		// The framework implementation of the tests, whichever it is
+		Framework framework = ServiceLoader
+				.load(FrameworkFactory.class,
+						RecordingFrameworkFactory.class.getClassLoader())
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException(
+						"No framework implementation is available to the tests"))
 				.newFramework(configuration);
 		configurations.add(configuration);
 		created.add(framework);
