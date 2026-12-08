@@ -22,21 +22,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.StringReader;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
-import java.util.jar.Attributes;
-import java.util.jar.JarEntry;
-import java.util.jar.JarOutputStream;
-import java.util.jar.Manifest;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.osgi.framework.BundleActivator;
 import org.osgi.framework.BundleException;
 import org.osgi.framework.launch.Framework;
 import org.osgi.service.cm.ConfigurationAdmin;
@@ -48,33 +41,6 @@ import org.osgi.service.featurelauncher.LaunchException;
  */
 @DisplayName("160.4.3.5 Starting the framework, failures")
 public class LaunchFailureApiTest extends LauncherApiSupport {
-
-	/** A bundle that has the given class as its activator, and no other code */
-	private Path activatorBundle(Path repository, String name,
-			String symbolicName, Class<? extends BundleActivator> activator,
-			String imports) throws IOException {
-		Path dir = Files.createDirectories(
-				repository.resolve("tck/" + name + "/1.0.0"));
-		Manifest mf = new Manifest();
-		Attributes a = mf.getMainAttributes();
-		a.put(Attributes.Name.MANIFEST_VERSION, "1.0");
-		a.putValue("Bundle-ManifestVersion", "2");
-		a.putValue("Bundle-SymbolicName", symbolicName);
-		a.putValue("Bundle-Version", "1.0.0");
-		a.putValue("Bundle-Activator", activator.getName());
-		a.putValue("Import-Package", imports);
-		String entry = activator.getName().replace('.', '/') + ".class";
-		Path jar = dir.resolve(name + "-1.0.0.jar");
-		try (OutputStream out = Files.newOutputStream(jar);
-				JarOutputStream jos = new JarOutputStream(out, mf);
-				InputStream in = activator.getClassLoader()
-						.getResourceAsStream(entry)) {
-			jos.putNextEntry(new JarEntry(entry));
-			in.transferTo(jos);
-			jos.closeEntry();
-		}
-		return jar;
-	}
 
 	/** Copies the jar that holds the given class, as tck:<name>:1.0.0 */
 	private void copyJarOf(Class<?> type, Path repository, String name)

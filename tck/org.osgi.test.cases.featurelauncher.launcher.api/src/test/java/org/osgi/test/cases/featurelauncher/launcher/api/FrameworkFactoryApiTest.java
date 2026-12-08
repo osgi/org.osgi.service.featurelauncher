@@ -156,4 +156,27 @@ public class FrameworkFactoryApiTest extends LauncherApiSupport {
 				framework -> assertThat(framework.getState())
 						.isIn(Bundle.RESOLVED, Bundle.INSTALLED));
 	}
+
+	@Test
+	@DisplayName("160.4.3.6: a framework that has been created is stopped when a bundle fails to start")
+	void frameworkIsStoppedAfterABundleFailsToStart() throws Exception {
+		Thread.currentThread()
+				.setContextClassLoader(loaderWithRecordingFactory());
+		Path repository = Files.createDirectories(root.resolve("repo"));
+		bundle(repository, "one", "tck.one");
+		activatorBundle(repository, "failing", "tck.failing",
+				FailingActivator.class, "org.osgi.framework");
+		String json = feature(
+				"[{\"id\":\"tck:one:1.0.0\"},{\"id\":\"tck:failing:1.0.0\"}]",
+				Collections.emptyMap(), Collections.emptyMap());
+
+		assertThatThrownBy(() -> launcher.launch(new StringReader(json))
+				.withRepository(repository(repository)).launchFramework())
+						.isInstanceOf(LaunchException.class);
+
+		// The framework is created before any bundle can be started
+		assertThat(RecordingFrameworkFactory.created).hasSize(1);
+		assertThat(RecordingFrameworkFactory.created.get(0).getState())
+				.isIn(Bundle.RESOLVED, Bundle.INSTALLED);
+	}
 }
