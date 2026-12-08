@@ -22,30 +22,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.io.IOException;
-import java.io.OutputStream;
 import java.io.StringReader;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
-import java.util.jar.Attributes;
-import java.util.jar.JarOutputStream;
-import java.util.jar.Manifest;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.launch.Framework;
 import org.osgi.service.feature.Feature;
@@ -65,158 +55,8 @@ import org.osgi.service.featurelauncher.repository.ArtifactRepositoryFactory;
  * and outside OSGi. The launcher is found with the ServiceLoader and starts a
  * framework that is found on the class path.
  */
-public class LauncherApiTest {
+public class LauncherApiTest extends LauncherApiSupport {
 
-	@TempDir
-	Path				root;
-
-	FeatureLauncher		launcher;
-	/** The frameworks that a test has launched, stopped after the test */
-	List<Framework>		frameworks	= new ArrayList<>();
-	int					storages;
-
-	@BeforeEach
-	void findLauncher() {
-		launcher = ServiceLoader.load(FeatureLauncher.class).findFirst()
-				.orElseThrow(() -> new AssertionError(
-						"No FeatureLauncher is provided to the ServiceLoader"));
-	}
-
-	@AfterEach
-	void stopFrameworks() throws Exception {
-		for (Framework framework : frameworks) {
-			stop(framework);
-		}
-	}
-
-	static void stop(Framework framework) throws Exception {
-		framework.stop();
-		framework.waitForStop(10000);
-	}
-
-	/** Writes a bundle with only a manifest, as <code>tck:&lt;name&gt;:1.0.0</code> */
-	Path bundle(Path repository, String name, String symbolicName)
-			throws IOException {
-		Path dir = Files.createDirectories(
-				repository.resolve("tck/" + name + "/1.0.0"));
-		Manifest mf = new Manifest();
-		Attributes a = mf.getMainAttributes();
-		a.put(Attributes.Name.MANIFEST_VERSION, "1.0");
-		a.putValue("Bundle-ManifestVersion", "2");
-		a.putValue("Bundle-SymbolicName", symbolicName);
-		a.putValue("Bundle-Version", "1.0.0");
-		Path jar = dir.resolve(name + "-1.0.0.jar");
-		try (OutputStream out = Files.newOutputStream(jar);
-				JarOutputStream ignored = new JarOutputStream(out, mf)) {
-			// the manifest is all that the bundle has
-		}
-		return jar;
-	}
-
-	/**
-	 * A repository on a directory in the Maven layout, which does not rely on
-	 * the Artifact Repository Factory of the implementation
-	 */
-	static ArtifactRepository repository(Path directory) {
-		return id -> {
-			String name = id.getArtifactId() + "-" + id.getVersion()
-					+ id.getClassifier().map(c -> "-" + c).orElse("") + "."
-					+ id.getType().orElse("jar");
-			Path file = directory.resolve(id.getGroupId().replace('.', '/'))
-					.resolve(id.getArtifactId()).resolve(id.getVersion())
-					.resolve(name);
-			try {
-				return Files.isRegularFile(file) ? Files.newInputStream(file)
-						: null;
-			} catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
-		};
-	}
-
-	/** A repository that holds the bundle <code>tck:one:1.0.0</code> */
-	ArtifactRepository repositoryWithBundle() throws IOException {
-		Path repository = Files.createDirectories(root.resolve("repo"));
-		bundle(repository, "one", "tck.one");
-		return repository(repository);
-	}
-
-	/**
-	 * The JSON of a Feature with the bundle <code>tck:one:1.0.0</code>, the
-	 * given variables and framework launch properties, which are raw JSON, and
-	 * any other extensions
-	 */
-	/**
-	 * Each Feature has its own framework storage, as the default storage is
-	 * kept between launches and shared by frameworks that run together
-	 */
-	String json(Map<String,String> variables,
-			Map<String,String> launchProperties, String... extensions) {
-		StringBuilder json = new StringBuilder(
-				"{\"id\":\"tck:feature:1.0.0\",\"complete\":true");
-		if (!variables.isEmpty()) {
-			json.append(",\"variables\":{");
-			join(json, variables);
-			json.append("}");
-		}
-		json.append(",\"bundles\":[{\"id\":\"tck:one:1.0.0\"}]");
-		json.append(",\"extensions\":{"
-				+ "\"framework-launching-properties\":{\"kind\":\"mandatory\","
-				+ "\"type\":\"json\",\"json\":{"
-				+ "\"_osgi_featurelauncher_launchprops_version\":\"1.0.0\","
-				+ "\"org.osgi.framework.storage\":\""
-				+ root.resolve("storage-" + (storages++)).toString()
-						.replace("\\", "\\\\")
-				+ "\"");
-		for (Map.Entry<String,String> e : launchProperties.entrySet()) {
-			json.append(",\"").append(e.getKey()).append("\":")
-					.append(e.getValue());
-		}
-		json.append("}}");
-		for (String extension : extensions) {
-			json.append(",").append(extension);
-		}
-		json.append("}}");
-		return json.toString();
-	}
-
-	String json() {
-		return json(Collections.emptyMap(), Collections.emptyMap());
-	}
-
-	private static void join(StringBuilder out, Map<String,String> map) {
-		boolean first = true;
-		for (Map.Entry<String,String> e : map.entrySet()) {
-			out.append(first ? "" : ",").append("\"").append(e.getKey())
-					.append("\":").append(e.getValue());
-			first = false;
-		}
-	}
-
-	static Map<String,String> map(String... keysAndValues) {
-		Map<String,String> map = new LinkedHashMap<>();
-		for (int i = 0; i < keysAndValues.length; i += 2) {
-			map.put(keysAndValues[i], keysAndValues[i + 1]);
-		}
-		return map;
-	}
-
-	/** A builder for the given Feature JSON, with the bundle repository */
-	LaunchBuilder builder(String json) throws IOException {
-		return launcher.launch(new StringReader(json))
-				.withRepository(repositoryWithBundle());
-	}
-
-	/** Launches the framework and remembers it so that it is stopped */
-	Framework launch(LaunchBuilder builder) {
-		Framework framework = builder.launchFramework();
-		frameworks.add(framework);
-		return framework;
-	}
-
-	static String property(Framework framework, String key) {
-		return framework.getBundleContext().getProperty(key);
-	}
 
 	@Nested
 	@DisplayName("160.4 Obtaining the Feature Launcher")
@@ -500,23 +340,5 @@ public class LauncherApiTest {
 				return feature;
 			};
 		}
-	}
-
-	static List<String> symbolicNames(Framework framework) {
-		List<String> names = new ArrayList<>();
-		for (Bundle bundle : framework.getBundleContext().getBundles()) {
-			names.add(bundle.getSymbolicName());
-		}
-		return names;
-	}
-
-	static Bundle bundleNamed(Framework framework, String symbolicName) {
-		for (Bundle bundle : framework.getBundleContext().getBundles()) {
-			if (symbolicName.equals(bundle.getSymbolicName())) {
-				return bundle;
-			}
-		}
-		throw new AssertionError("No bundle " + symbolicName + " in "
-				+ symbolicNames(framework));
 	}
 }
