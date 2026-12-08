@@ -54,7 +54,12 @@ public class FrameworkFactoryApiTest extends LauncherApiSupport {
 	}
 
 	@AfterEach
-	void restoreTheContextClassLoader() {
+	void restoreTheContextClassLoader() throws Exception {
+		// Do not leave a framework running if the launcher failed to stop it
+		for (Framework framework : RecordingFrameworkFactory.created) {
+			framework.stop();
+			framework.waitForStop(10000);
+		}
 		Thread.currentThread().setContextClassLoader(contextClassLoader);
 	}
 
@@ -134,7 +139,7 @@ public class FrameworkFactoryApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@DisplayName("160.4.3.6: the framework is stopped when the launch fails")
+	@DisplayName("160.4.3.6: a framework that has been created is stopped when the launch fails")
 	void frameworkIsStoppedAfterAFailedLaunch() throws Exception {
 		Thread.currentThread()
 				.setContextClassLoader(loaderWithRecordingFactory());
@@ -145,8 +150,10 @@ public class FrameworkFactoryApiTest extends LauncherApiSupport {
 				.withRepository(repositoryWithBundle()).launchFramework())
 						.isInstanceOf(LaunchException.class);
 
-		assertThat(RecordingFrameworkFactory.created).hasSize(1);
-		assertThat(RecordingFrameworkFactory.created.get(0).getState())
-				.isIn(Bundle.RESOLVED, Bundle.INSTALLED);
+		// A launcher may fetch all of the artifacts before it creates the
+		// framework (160.4.3), so whether one was created is not asserted
+		assertThat(RecordingFrameworkFactory.created).allSatisfy(
+				framework -> assertThat(framework.getState())
+						.isIn(Bundle.RESOLVED, Bundle.INSTALLED));
 	}
 }
