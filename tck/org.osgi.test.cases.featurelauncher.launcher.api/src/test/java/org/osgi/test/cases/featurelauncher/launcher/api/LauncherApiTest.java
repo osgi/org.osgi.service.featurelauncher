@@ -42,7 +42,6 @@ import java.util.jar.Manifest;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -398,7 +397,6 @@ public class LauncherApiTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher throws NullPointerException for a null value")
 		@DisplayName("160.4.2.1: framework properties override those of the Feature, and null removes one")
 		void frameworkPropertiesTakePrecedence() throws Exception {
 			String json = json(Collections.emptyMap(), map("tck.overridden",

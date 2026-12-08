@@ -25,7 +25,6 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -991,7 +990,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher fails the launch of an incomplete Feature when a bundle does not resolve")
 		@DisplayName("160.4.3.5: a bundle that fails to resolve does not fail the launch of an incomplete Feature")
 		void unresolvedBundleDoesNotFailTheLaunchOfAnIncompleteFeature()
 				throws Exception {
@@ -1161,7 +1159,6 @@ public class LauncherCliTest {
 		}
 
 		@Test
-		@Disabled("The reference launcher fails the launch when the framework finds a bundle to be a duplicate")
 		@DisplayName("160.4.3.4: a bundle that the framework finds to be a duplicate is a success, at the lower start level")
 		void duplicateBundleIsASuccessAtTheLowerStartLevel() throws Exception {
 			harness.installBundle("tck.copy", "tck.one");
