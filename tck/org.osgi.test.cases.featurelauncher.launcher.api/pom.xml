@@ -90,6 +90,13 @@
 			<version>${org.apache.felix.feature.version}</version>
 			<scope>test</scope>
 		</dependency>
+		<!-- The JSON provider that the Feature Service of the tests reads with -->
+		<dependency>
+			<groupId>org.glassfish</groupId>
+			<artifactId>jakarta.json</artifactId>
+			<version>${jakarta.json.version}</version>
+			<scope>test</scope>
+		</dependency>
 		<!-- The framework that the launcher uses when the Feature names none -->
 		<dependency>
 			<groupId>org.apache.felix</groupId>
