@@ -39,6 +39,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.BundleActivator;
 import org.osgi.framework.BundleException;
+import org.osgi.framework.launch.Framework;
 import org.osgi.service.cm.ConfigurationAdmin;
 import org.osgi.service.featurelauncher.LaunchException;
 
@@ -105,7 +106,9 @@ public class LaunchFailureApiTest extends LauncherApiSupport {
 		assertThatThrownBy(() -> launcher.launch(new StringReader(json))
 				.withRepository(repository(repository())).launchFramework())
 						.isInstanceOf(LaunchException.class)
-						.hasCauseInstanceOf(BundleException.class);
+						.cause().isInstanceOf(BundleException.class)
+						.extracting(t -> ((BundleException) t).getType())
+						.isEqualTo(BundleException.ACTIVATOR_ERROR);
 	}
 
 	@Test
@@ -116,6 +119,20 @@ public class LaunchFailureApiTest extends LauncherApiSupport {
 
 		assertThatThrownBy(() -> builder(json).launchFramework())
 				.isInstanceOf(LaunchException.class);
+	}
+
+	@Test
+	@DisplayName("160.3.2: a variable with a value launches the framework")
+	void variableWithAValueLaunchesTheFramework() throws Exception {
+		String json = json(map("tck.variable", "null"),
+				map("tck.property", "\"${tck.variable}\""));
+
+		Framework framework = launch(builder(json)
+				.withVariables(Collections.singletonMap("tck.variable",
+						"something")));
+
+		assertThat(property(framework, "tck.property"))
+				.isEqualTo("something");
 	}
 
 	@Test

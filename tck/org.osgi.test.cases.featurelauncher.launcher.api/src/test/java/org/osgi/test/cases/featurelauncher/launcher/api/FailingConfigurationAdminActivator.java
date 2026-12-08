@@ -37,8 +37,19 @@ public class FailingConfigurationAdminActivator implements BundleActivator {
 				.newProxyInstance(ConfigurationAdmin.class.getClassLoader(),
 						new Class<?>[] {ConfigurationAdmin.class},
 						(proxy, method, args) -> {
-							throw new IOException(
-									"This Configuration Admin cannot create a configuration");
+							if (method.getDeclaringClass() == Object.class) {
+								return method.invoke(this, args);
+							}
+							switch (method.getName()) {
+								case "createFactoryConfiguration" :
+								case "getFactoryConfiguration" :
+								case "getConfiguration" :
+									throw new IOException(
+											"This Configuration Admin cannot create a configuration");
+								default :
+									throw new UnsupportedOperationException(
+											method.getName());
+							}
 						});
 		context.registerService(ConfigurationAdmin.class, failing, null);
 	}
