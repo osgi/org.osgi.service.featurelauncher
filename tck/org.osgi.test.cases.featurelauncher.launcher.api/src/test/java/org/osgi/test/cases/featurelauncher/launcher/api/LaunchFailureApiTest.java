@@ -34,7 +34,6 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.BundleActivator;
@@ -136,7 +135,6 @@ public class LaunchFailureApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher logs the failure to create a configuration and returns the framework")
 	@DisplayName("160.4.3.5: a configuration that cannot be created fails the launch, with the exception as the cause")
 	void configurationFailureFailsTheLaunch() throws Exception {
 		Path repository = repository();
