@@ -97,6 +97,13 @@
 			<version>${jakarta.json.version}</version>
 			<scope>test</scope>
 		</dependency>
+		<!-- The API of the Configuration Admin that a test bundle provides, and the bundle that gives it to the framework -->
+		<dependency>
+			<groupId>org.osgi</groupId>
+			<artifactId>org.osgi.service.cm</artifactId>
+			<version>1.6.1</version>
+			<scope>test</scope>
+		</dependency>
 		<!-- The framework that the launcher uses when the Feature names none -->
 		<dependency>
 			<groupId>org.apache.felix</groupId>
