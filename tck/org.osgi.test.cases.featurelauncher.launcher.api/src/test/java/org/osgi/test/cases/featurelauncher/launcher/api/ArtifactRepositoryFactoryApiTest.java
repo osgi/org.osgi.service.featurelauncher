@@ -46,7 +46,7 @@ import org.osgi.service.featurelauncher.repository.ArtifactRepositoryFactory;
  * outside OSGi. It is found with the ServiceLoader, independently of the
  * Feature Launcher.
  */
-@DisplayName("160.2 Artifact Repository Factory")
+@DisplayName("160.2.1 Artifact Repository Factory")
 public class ArtifactRepositoryFactoryApiTest {
 
 	@TempDir
@@ -79,14 +79,14 @@ public class ArtifactRepositoryFactoryApiTest {
 	}
 
 	@Test
-	@DisplayName("160.2: the ServiceLoader finds an Artifact Repository Factory")
+	@DisplayName("160.2.1.1: the ServiceLoader finds an Artifact Repository Factory")
 	void serviceLoaderFindsTheFactory() {
 		assertThat(ServiceLoader.load(ArtifactRepositoryFactory.class)
 				.iterator().hasNext()).isTrue();
 	}
 
 	@Test
-	@DisplayName("160.2: repositories from a path and from a file URI give the bytes of an artifact")
+	@DisplayName("160.2.1.2: repositories from a path and from a file URI give the bytes of an artifact")
 	void repositoriesGiveArtifacts() throws Exception {
 		Path repository = Files.createDirectories(root.resolve("repo"));
 		Path jar = artifact(repository);
@@ -107,8 +107,8 @@ public class ArtifactRepositoryFactoryApiTest {
 	}
 
 	@Test
-	@DisplayName("160.2: an invalid path or URI is rejected")
-	void createRepositoryChecksItsArguments() throws Exception {
+	@DisplayName("160.2.1.2: an invalid path is rejected")
+	void createRepositoryChecksItsPath() throws Exception {
 		Path file = Files.write(root.resolve("file"), new byte[0]);
 
 		assertThatThrownBy(() -> factory.createRepository((Path) null))
@@ -117,6 +117,11 @@ public class ArtifactRepositoryFactoryApiTest {
 				.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> factory.createRepository(file))
 				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: an invalid URI is rejected")
+	void createRepositoryChecksItsUri() {
 		assertThatThrownBy(
 				() -> factory.createRepository((URI) null, new HashMap<>()))
 						.isInstanceOf(NullPointerException.class);

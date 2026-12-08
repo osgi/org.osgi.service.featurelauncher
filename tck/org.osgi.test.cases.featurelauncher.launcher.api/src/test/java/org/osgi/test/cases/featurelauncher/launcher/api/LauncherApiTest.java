@@ -220,18 +220,18 @@ public class LauncherApiTest {
 	}
 
 	@Nested
-	@DisplayName("160.4.1 Obtaining the Feature Launcher")
+	@DisplayName("160.4 Obtaining the Feature Launcher")
 	class Obtaining {
 
 		@Test
-		@DisplayName("160.4.1: the ServiceLoader finds a Feature Launcher")
+		@DisplayName("160.4: the ServiceLoader finds a Feature Launcher")
 		void serviceLoaderFindsTheLauncher() {
 			assertThat(ServiceLoader.load(FeatureLauncher.class).iterator()
 					.hasNext()).isTrue();
 		}
 
 		@Test
-		@DisplayName("160.4.1: the Feature Launcher is an Artifact Repository Factory")
+		@DisplayName("160.2.1.1: the Feature Launcher is an Artifact Repository Factory")
 		void launcherIsARepositoryFactory() {
 			assertThat(launcher).isInstanceOf(ArtifactRepositoryFactory.class);
 		}
@@ -255,7 +255,7 @@ public class LauncherApiTest {
 		}
 
 		@Test
-		@DisplayName("160.4.1: launchFramework starts the bundles of the Feature")
+		@DisplayName("160.4.2: launchFramework starts the bundles of the Feature")
 		void launchStartsTheBundles() throws Exception {
 			Framework framework = launch(builder(json()));
 
@@ -337,7 +337,7 @@ public class LauncherApiTest {
 		}
 
 		@Test
-		@DisplayName("160.4.1: a failed launch is reported by launchFramework as a LaunchException")
+		@DisplayName("160.4.2: a failed launch is reported by launchFramework as a LaunchException")
 		void failureIsALaunchException() throws Exception {
 			// the bundle is in no repository
 			LaunchBuilder builder = launcher.launch(new StringReader(json()))
@@ -368,7 +368,7 @@ public class LauncherApiTest {
 		}
 
 		@Test
-		@DisplayName("160.4.1: variable values may be strings, booleans and numbers")
+		@DisplayName("160.3.2: variable values may be strings, booleans and numbers")
 		void variableValueTypes() throws Exception {
 			String json = json(
 					map("text", "\"default\"", "flag", "false", "number", "1"),
@@ -399,7 +399,7 @@ public class LauncherApiTest {
 
 		@Test
 		@Disabled("The reference launcher throws NullPointerException for a null value")
-		@DisplayName("160.4.1: framework properties override those of the Feature, and null removes one")
+		@DisplayName("160.4.2.1: framework properties override those of the Feature, and null removes one")
 		void frameworkPropertiesTakePrecedence() throws Exception {
 			String json = json(Collections.emptyMap(), map("tck.overridden",
 					"\"feature\"", "tck.removed", "\"feature\"", "tck.kept",
@@ -443,7 +443,7 @@ public class LauncherApiTest {
 		}
 
 		@Test
-		@DisplayName("160.4.1: decorators are called in the order that they were added")
+		@DisplayName("160.4.3.1: decorators are called in the order that they were added")
 		void decoratorsAreCalledInOrder() throws Exception {
 			List<String> called = new ArrayList<>();
 			FeatureDecorator first = recording(called, "first");
@@ -455,7 +455,7 @@ public class LauncherApiTest {
 		}
 
 		@Test
-		@DisplayName("160.4.1: a later extension handler replaces an earlier one for the same extension")
+		@DisplayName("160.3.4.3: a later extension handler replaces an earlier one for the same extension")
 		void extensionHandlerIsReplaced() throws Exception {
 			List<String> called = new ArrayList<>();
 			String extension = "\"tck-extension\":{\"kind\":\"optional\","
@@ -474,7 +474,7 @@ public class LauncherApiTest {
 		}
 
 		@Test
-		@DisplayName("160.4.1: a decorator that abandons the operation fails the launch")
+		@DisplayName("160.4.3.1: a decorator that abandons the operation fails the launch")
 		void abandonFailsTheLaunch() throws Exception {
 			FeatureDecorator abandon = (f, r, b, d) -> {
 				throw new AbandonOperationException("Abandoned by the TCK");
