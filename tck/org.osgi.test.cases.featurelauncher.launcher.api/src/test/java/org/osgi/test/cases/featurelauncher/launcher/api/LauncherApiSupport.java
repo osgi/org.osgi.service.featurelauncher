@@ -20,6 +20,7 @@
 package org.osgi.test.cases.featurelauncher.launcher.api;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
@@ -39,6 +41,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.osgi.framework.Bundle;
+import org.osgi.framework.BundleActivator;
 import org.osgi.framework.launch.Framework;
 import org.osgi.service.featurelauncher.FeatureLauncher;
 import org.osgi.service.featurelauncher.FeatureLauncher.LaunchBuilder;
@@ -93,6 +96,33 @@ abstract class LauncherApiSupport {
 		try (OutputStream out = Files.newOutputStream(jar);
 				JarOutputStream ignored = new JarOutputStream(out, mf)) {
 			// the manifest is all that the bundle has
+		}
+		return jar;
+	}
+
+	/** A bundle that has the given class as its activator, and no other code */
+	Path activatorBundle(Path repository, String name,
+			String symbolicName, Class<? extends BundleActivator> activator,
+			String imports) throws IOException {
+		Path dir = Files.createDirectories(
+				repository.resolve("tck/" + name + "/1.0.0"));
+		Manifest mf = new Manifest();
+		Attributes a = mf.getMainAttributes();
+		a.put(Attributes.Name.MANIFEST_VERSION, "1.0");
+		a.putValue("Bundle-ManifestVersion", "2");
+		a.putValue("Bundle-SymbolicName", symbolicName);
+		a.putValue("Bundle-Version", "1.0.0");
+		a.putValue("Bundle-Activator", activator.getName());
+		a.putValue("Import-Package", imports);
+		String entry = activator.getName().replace('.', '/') + ".class";
+		Path jar = dir.resolve(name + "-1.0.0.jar");
+		try (OutputStream out = Files.newOutputStream(jar);
+				JarOutputStream jos = new JarOutputStream(out, mf);
+				InputStream in = activator.getClassLoader()
+						.getResourceAsStream(entry)) {
+			jos.putNextEntry(new JarEntry(entry));
+			in.transferTo(jos);
+			jos.closeEntry();
 		}
 		return jar;
 	}
