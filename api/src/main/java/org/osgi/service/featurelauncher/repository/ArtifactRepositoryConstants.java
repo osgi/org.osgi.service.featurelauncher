@@ -77,21 +77,29 @@ public final class ArtifactRepositoryConstants {
 	/**
 	 * The configuration property key used to set the trust store to be used
 	 * when accessing a remote {@link ArtifactRepository} using
-	 * {@link ArtifactRepositoryFactory#createRepository(URI, Map)}
+	 * {@link ArtifactRepositoryFactory#createRepository(URI, Map)}. The value
+	 * is a <code>String</code>: a file system path, or a <code>data</code> URI
+	 * in the <code>base64</code> form. It replaces the trust anchors of the
+	 * platform and applies only to <code>https</code> URIs.
 	 */
 	public static final String	ARTIFACT_REPOSITORY_TRUST_STORE				= "truststore";
 
 	/**
 	 * The configuration property key used to set the trust store format to be
 	 * used when accessing a remote {@link ArtifactRepository} using
-	 * {@link ArtifactRepositoryFactory#createRepository(URI, Map)}
+	 * {@link ArtifactRepositoryFactory#createRepository(URI, Map)}. The value
+	 * is the <code>String</code> name of a <code>KeyStore</code> type. The
+	 * default <code>KeyStore</code> type of the platform is used if it is not
+	 * set.
 	 */
 	public static final String	ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT		= "truststoreFormat";
 
 	/**
 	 * The configuration property key used to set the trust store password to be
 	 * used when accessing a remote {@link ArtifactRepository} using
-	 * {@link ArtifactRepositoryFactory#createRepository(URI, Map)}
+	 * {@link ArtifactRepositoryFactory#createRepository(URI, Map)}. The value
+	 * is a <code>String</code>. The integrity of the trust store is not
+	 * validated if it is not set.
 	 */
 	public static final String	ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD	= "truststorePassword";
 }
