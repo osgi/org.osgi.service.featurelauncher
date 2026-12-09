@@ -370,7 +370,7 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not accept a trust store without a password")
+	@Disabled("The reference factory does not support the trust store properties")
 	@DisplayName("160.2.1.3: a trust store without a password is used without validating its integrity")
 	void trustStoreWithoutAPassword() throws Exception {
 		TestCertificates certificates = new TestCertificates(
@@ -379,9 +379,8 @@ public class RepositoryPropertiesApiTest {
 				certificates)) {
 			ArtifactRepository created = factory.createRepository(server.uri(),
 					properties(ARTIFACT_REPOSITORY_TRUST_STORE,
-							certificates.trustStore.toString(),
-							ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT,
-							TestCertificates.FORMAT));
+							certificates.jksTrustStore.toString(),
+							ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT, "JKS"));
 
 			assertThat(has(created, RELEASE)).isTrue();
 		}

@@ -39,11 +39,17 @@ final class TestCertificates {
 	final Path			keyStore;
 	/** The trust store of the client, which holds only the certificate */
 	final Path			trustStore;
+	/**
+	 * The same trust store in the JKS format, whose certificates are not
+	 * encrypted with the password, so it can be read without one
+	 */
+	final Path			jksTrustStore;
 
 	TestCertificates(Path directory) throws IOException, InterruptedException {
 		Files.createDirectories(directory);
 		keyStore = directory.resolve("server.p12");
 		trustStore = directory.resolve("trust.p12");
+		jksTrustStore = directory.resolve("trust.jks");
 		Path certificate = directory.resolve("server.pem");
 
 		keytool("-genkeypair", "-alias", "tck", "-keyalg", "RSA", "-keysize",
@@ -57,6 +63,9 @@ final class TestCertificates {
 		keytool("-importcert", "-noprompt", "-alias", "tck", "-file",
 				certificate.toString(), "-keystore", trustStore.toString(),
 				"-storetype", FORMAT, "-storepass", PASSWORD);
+		keytool("-importcert", "-noprompt", "-alias", "tck", "-file",
+				certificate.toString(), "-keystore", jksTrustStore.toString(),
+				"-storetype", "JKS", "-storepass", PASSWORD);
 	}
 
 	private static void keytool(String... arguments)
