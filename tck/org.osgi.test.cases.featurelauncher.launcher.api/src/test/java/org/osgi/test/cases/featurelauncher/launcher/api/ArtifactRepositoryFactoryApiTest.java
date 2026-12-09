@@ -27,18 +27,22 @@ import java.io.OutputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.jar.Attributes;
 import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.osgi.service.feature.ID;
 import org.osgi.service.featurelauncher.repository.ArtifactRepository;
+import org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants;
 import org.osgi.service.featurelauncher.repository.ArtifactRepositoryFactory;
 
 /**
@@ -128,5 +132,105 @@ public class ArtifactRepositoryFactoryApiTest {
 		assertThatThrownBy(() -> factory.createRepository(
 				URI.create("tck-unsupported://host/"), new HashMap<>()))
 						.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	/** Gets the artifact of the repository and checks that it is the file */
+	private void assertGivesArtifact(ArtifactRepository repository, Path jar)
+			throws Exception {
+		try (InputStream in = repository.getArtifact(id("tck:one:1.0.0"))) {
+			assertThat(in).isNotNull();
+			assertThat(in.readAllBytes()).isEqualTo(Files.readAllBytes(jar));
+		}
+		assertThat(repository.getArtifact(id("tck:absent:1.0.0"))).isNull();
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: an http URI gives the artifacts of a remote repository")
+	void httpRepositoryGivesArtifacts() throws Exception {
+		Path repository = Files.createDirectories(root.resolve("repo"));
+		Path jar = artifact(repository);
+
+		try (TestRepositoryServer server = new TestRepositoryServer(
+				repository)) {
+			assertGivesArtifact(
+					factory.createRepository(server.uri(), new HashMap<>()),
+					jar);
+
+			assertThat(server.requests)
+					.contains("GET /tck/one/1.0.0/one-1.0.0.jar");
+		}
+	}
+
+	@Test
+	@Disabled("The reference factory does not support the trust store properties")
+	@DisplayName("160.2.1.3: an https URI gives the artifacts of a remote repository, with a trust store that is a file")
+	void httpsRepositoryGivesArtifacts() throws Exception {
+		Path repository = Files.createDirectories(root.resolve("repo"));
+		Path jar = artifact(repository);
+		TestCertificates certificates = new TestCertificates(
+				root.resolve("certificates"));
+		Map<String,Object> properties = new HashMap<>();
+		properties.put(ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE,
+				certificates.trustStore.toString());
+		properties.put(
+				ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT,
+				TestCertificates.FORMAT);
+		properties.put(
+				ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD,
+				TestCertificates.PASSWORD);
+
+		try (TestRepositoryServer server = new TestRepositoryServer(repository,
+				certificates)) {
+			assertGivesArtifact(
+					factory.createRepository(server.uri(), properties), jar);
+
+			assertThat(server.requests)
+					.contains("GET /tck/one/1.0.0/one-1.0.0.jar");
+		}
+	}
+
+	@Test
+	@Disabled("The reference factory does not support the trust store properties")
+	@DisplayName("160.2.1.3: an https URI gives the artifacts of a remote repository, with a trust store that is a data URI")
+	void httpsRepositoryWithADataUriTrustStore() throws Exception {
+		Path repository = Files.createDirectories(root.resolve("repo"));
+		Path jar = artifact(repository);
+		TestCertificates certificates = new TestCertificates(
+				root.resolve("certificates"));
+		String dataUri = "data:application/octet-stream;base64,"
+				+ Base64.getEncoder()
+						.encodeToString(Files.readAllBytes(certificates.trustStore));
+		Map<String,Object> properties = new HashMap<>();
+		properties.put(ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE,
+				dataUri);
+		properties.put(
+				ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT,
+				TestCertificates.FORMAT);
+		properties.put(
+				ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD,
+				TestCertificates.PASSWORD);
+
+		try (TestRepositoryServer server = new TestRepositoryServer(repository,
+				certificates)) {
+			assertGivesArtifact(
+					factory.createRepository(server.uri(), properties), jar);
+		}
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: a configuration property that is not recognised is ignored")
+	void unrecognisedPropertiesAreIgnored() throws Exception {
+		Path repository = Files.createDirectories(root.resolve("repo"));
+		Path jar = artifact(repository);
+		Map<String,Object> properties = new HashMap<>();
+		properties.put("org.osgi.test.unrecognised", "value");
+
+		ArtifactRepository created = factory
+				.createRepository(repository.toUri(), properties);
+
+		try (InputStream in = created.getArtifact(id("tck:one:1.0.0"))) {
+			assertThat(in).isNotNull();
+			assertThat(in.readAllBytes()).isEqualTo(Files.readAllBytes(jar));
+		}
 	}
 }
