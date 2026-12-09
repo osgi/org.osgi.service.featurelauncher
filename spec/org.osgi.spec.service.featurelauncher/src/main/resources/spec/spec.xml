@@ -356,17 +356,21 @@
             <para><xref 
               linkend="org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD"
               xrefstyle="hyperlink"/> - The password to use when validating the trust store integrity. If it is
-              not set then the integrity of the trust store is not validated.</para>
+              not set then the integrity of the trust store is not validated. Some formats, such as 
+              <code>PKCS12</code>, also use the password to protect the certificates, and cannot be read 
+              without it. A password that is wrong for the trust store must cause an 
+              <code>IllegalArgumentException</code>, as described below.</para>
           </listitem>
         </itemizedlist>
         
-        <para>The value of each property must be a <code>String</code>, except for 
+        <para>The value of each of the properties listed above must be a <code>String</code>, except for 
         <xref linkend="org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_SNAPSHOTS_ENABLED"
         xrefstyle="hyperlink"/> and <xref 
         linkend="org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_RELEASES_ENABLED"
         xrefstyle="hyperlink"/> which may be a <code>Boolean</code> or a <code>String</code> that is 
         <code>true</code> or <code>false</code>, ignoring case. An <code>IllegalArgumentException</code> 
-        must be thrown if the value of a recognised property has any other type or form.</para>
+        must be thrown if the value of one of these properties has any other type or form. 
+        Any other property is not constrained by this specification and is ignored if it is not recognised.</para>
         
         <para>The name, snapshot and release properties apply to every Artifact Repository created from 
         a <code>URI</code>. The user, password and bearer token properties apply only to <code>http</code>
