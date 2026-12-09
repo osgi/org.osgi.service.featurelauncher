@@ -165,10 +165,12 @@
       xrefstyle="hyperlink"/> method. Artifact Repository implementations are free 
       to use any mechanism for locating the bundle artifact data. If no artifact 
       can be found for the supplied <code>ID</code> then the implementation of 
-      the Artifact Repository should return <code>null</code>. If the Artifact 
-      Repository throws an exception then this must be logged by the Feature 
-      Launcher Service and then treated in the same manner as a <code>null</code>
-      return value. If the launch fails because no Artifact Repository can supply 
+      the Artifact Repository should return <code>null</code>. If a call to 
+      <code>getArtifact</code> throws an exception then this must be logged by the 
+      Feature Launcher Service and then treated in the same manner as a <code>null</code>
+      return value. This applies only to the lookup of an artifact, and does not change 
+      how the Feature Launcher Service handles any other exception during a launch. 
+      If the launch fails because no Artifact Repository can supply 
       an artifact, then any exceptions thrown by the Artifact Repositories must be 
       added as suppressed exceptions of the <code>LaunchException</code>, so that 
       a failing repository can be told from an artifact that is not available.</para>
@@ -374,8 +376,11 @@
         
         <para>The name, snapshot and release properties apply to every Artifact Repository created from 
         a <code>URI</code>. The user, password and bearer token properties apply only to <code>http</code>
-        and <code>https</code> URIs, and the trust store properties apply only to <code>https</code> URIs. 
-        A property that does not apply is ignored. If both a bearer token and a user are set then the 
+        and <code>https</code> URIs, and are ignored for a <code>file</code> URI. The trust store, trust store 
+        format and trust store password properties apply only to <code>https</code> URIs, and are ignored for 
+        a <code>file</code> or <code>http</code> URI. A property that does not apply is never an error: its 
+        value is not used, and is checked only for its type as described above. 
+        If both a bearer token and a user are set then the 
         bearer token is used, and the user and password are ignored.</para>
         
         <para>The trust store, if one is set, replaces the trust anchors of the platform when validating the 
