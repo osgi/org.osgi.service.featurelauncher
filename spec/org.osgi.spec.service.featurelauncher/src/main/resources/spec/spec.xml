@@ -2438,7 +2438,7 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
     <section>
       <title>osgi.implementation Capability</title>
 
-      <para>The Feature Launcher implementation bundle must provide the <link
+      <para>The bundle that provides the Feature Runtime service must provide the <link
       linkend="service.namespaces-osgi.implementation.namespace"><code>osgi.implementation</code></link>
       capability with the name <xref
       linkend="org.osgi.service.featurelauncher.FeatureLauncherConstants.FEATURE_LAUNCHER_IMPLEMENTATION"
@@ -2457,6 +2457,9 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
       linkend="org.osgi.service.featurelauncher.annotation.RequireFeatureLauncher"
       xrefstyle="hyperlink"/> annotation can be used to require this
       capability.</para>
+
+      <para>A Feature Launcher that is packaged for use outside an OSGi framework, 
+      and so is not an OSGi bundle, is not required to provide any capabilities.</para>
 
       <para>This capability must follow the rules defined for the <xref
       linkend="service.namespaces-osgi.implementation.namespace"/>.</para>
