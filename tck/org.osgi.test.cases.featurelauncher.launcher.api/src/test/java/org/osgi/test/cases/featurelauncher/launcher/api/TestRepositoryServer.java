@@ -41,7 +41,9 @@ import com.sun.net.httpserver.HttpsServer;
 /**
  * An HTTP or HTTPS server on the loopback address that serves a directory in
  * the Maven layout, to test a remote Artifact Repository. It answers 200 with
- * the file, or 404 if there is no such file, and records the requests.
+ * the file, or 404 if there is no such file, and records the requests and the
+ * credentials that they carry. It can require credentials, with a challenge for
+ * basic authentication.
  */
 final class TestRepositoryServer implements AutoCloseable {
 
@@ -49,6 +51,10 @@ final class TestRepositoryServer implements AutoCloseable {
 	private final boolean		secure;
 	/** The request lines ("GET /path") that the server has answered */
 	final List<String>			requests	= new CopyOnWriteArrayList<>();
+	/** The Authorization header of each request, or "none" if it has none */
+	final List<String>			authorizations	= new CopyOnWriteArrayList<>();
+	/** True to answer 401 to a request that has no Authorization header */
+	volatile boolean			challenge;
 
 	/** A server for plain HTTP */
 	TestRepositoryServer(Path repository) throws Exception {
@@ -87,6 +93,15 @@ final class TestRepositoryServer implements AutoCloseable {
 		try (exchange) {
 			requests.add(
 					exchange.getRequestMethod() + " " + exchange.getRequestURI());
+			String authorization = exchange.getRequestHeaders()
+					.getFirst("Authorization");
+			authorizations.add(authorization == null ? "none" : authorization);
+			if (challenge && authorization == null) {
+				exchange.getResponseHeaders().add("WWW-Authenticate",
+						"Basic realm=\"tck\"");
+				exchange.sendResponseHeaders(401, -1);
+				return;
+			}
 			Path file = repository
 					.resolve(exchange.getRequestURI().getPath().substring(1))
 					.normalize();
