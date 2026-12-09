@@ -168,7 +168,10 @@
       the Artifact Repository should return <code>null</code>. If the Artifact 
       Repository throws an exception then this must be logged by the Feature 
       Launcher Service and then treated in the same manner as a <code>null</code>
-      return value.</para>
+      return value. If the launch fails because no Artifact Repository can supply 
+      an artifact, then any exceptions thrown by the Artifact Repositories must be 
+      added as suppressed exceptions of the <code>LaunchException</code>, so that 
+      a failing repository can be told from an artifact that is not available.</para>
       
     <section xml:id="service.featurelauncher-arf">
       <title>The Artifact Repository Factory</title>
@@ -339,19 +342,50 @@
               linkend="org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE"
               xrefstyle="hyperlink"/> - A trust store to use when validating a server certificate. May be a file
               system path or a <code>data</code> URI as defined by <xref linkend="service.featurelauncher-data.uri"
-               xrefstyle="hyperlink"/>.</para>
+               xrefstyle="hyperlink"/>. The content of a <code>data</code> URI must be given in the
+               <code>base64</code> form, as the content of a trust store is binary.</para>
           </listitem>
           <listitem>
             <para><xref 
               linkend="org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT"
-              xrefstyle="hyperlink"/> - The format of the trust store to use when validating a server certificate.</para>
+              xrefstyle="hyperlink"/> - The format of the trust store to use when validating a server certificate.
+              This is the name of a Java <code>KeyStore</code> type, such as <code>PKCS12</code> or <code>JKS</code>.
+              If it is not set then the default <code>KeyStore</code> type of the platform is used.</para>
           </listitem>
           <listitem>
             <para><xref 
               linkend="org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD"
-              xrefstyle="hyperlink"/> - The password to use when validating the trust store integrity.</para>
+              xrefstyle="hyperlink"/> - The password to use when validating the trust store integrity. If it is
+              not set then the integrity of the trust store is not validated.</para>
           </listitem>
         </itemizedlist>
+        
+        <para>The value of each property must be a <code>String</code>, except for 
+        <xref linkend="org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_SNAPSHOTS_ENABLED"
+        xrefstyle="hyperlink"/> and <xref 
+        linkend="org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_RELEASES_ENABLED"
+        xrefstyle="hyperlink"/> which may be a <code>Boolean</code> or a <code>String</code> that is 
+        <code>true</code> or <code>false</code>, ignoring case. An <code>IllegalArgumentException</code> 
+        must be thrown if the value of a recognised property has any other type or form.</para>
+        
+        <para>The name, snapshot and release properties apply to every Artifact Repository created from 
+        a <code>URI</code>. The user, password and bearer token properties apply only to <code>http</code>
+        and <code>https</code> URIs, and the trust store properties apply only to <code>https</code> URIs. 
+        A property that does not apply is ignored. If both a bearer token and a user are set then the 
+        bearer token is used, and the user and password are ignored.</para>
+        
+        <para>The trust store, if one is set, replaces the trust anchors of the platform when validating the 
+        certificate of the server, so that only the certificates that it contains are trusted for this 
+        repository. If the trust store cannot be read, or its content is not valid for its format and 
+        password, then an <code>IllegalArgumentException</code> must be thrown when the Artifact 
+        Repository is created. The format and password properties are ignored if no trust store is set.</para>
+        
+        <para>An Artifact Repository for which SNAPSHOT versions, or release versions, are not enabled must 
+        treat an artifact of that kind as one that it does not have. A request for an artifact that the 
+        repository does not have, including one that the server reports as not found, returns 
+        <code>null</code>. A request that fails for another reason, such as a server that cannot be reached 
+        or a certificate that is not trusted, must throw an exception rather than return <code>null</code>.
+        </para>
         
         <para>Once created this Artifact Repository will search the supplied repository
         for any requested artifact data. Implementations are free to optimise checks using

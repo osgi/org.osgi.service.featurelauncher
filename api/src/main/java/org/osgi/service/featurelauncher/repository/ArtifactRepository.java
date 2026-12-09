@@ -40,6 +40,9 @@ public interface ArtifactRepository {
 	 * @return an {@link InputStream} containing the bytes of the artifact or
 	 *         <code>null</code> if this repository does not have access to the
 	 *         bytes
+	 * @throws RuntimeException if the repository could not find out whether it
+	 *             has the artifact, for example because a server cannot be
+	 *             reached
 	 */
 	public InputStream getArtifact(ID id);
 

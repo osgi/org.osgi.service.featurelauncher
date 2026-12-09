@@ -57,7 +57,8 @@ public interface ArtifactRepositoryFactory {
 	 * @return an {@link ArtifactRepository} for the repository at the
 	 *         supplied URI
 	 * @throws IllegalArgumentException if the uri scheme is not supported by
-	 *             this implementation
+	 *             this implementation, if the value of a property has the
+	 *             wrong type or form, or if the trust store cannot be read
 	 * @throws NullPointerException if the uri is <code>null</code>
 	 */
 	ArtifactRepository createRepository(URI uri, Map<String,Object> props);
