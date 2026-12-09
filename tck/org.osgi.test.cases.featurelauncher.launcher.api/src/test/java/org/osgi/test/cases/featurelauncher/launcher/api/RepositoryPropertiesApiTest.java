@@ -39,6 +39,7 @@ import java.nio.file.Path;
 import java.security.KeyStore;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.jar.Attributes;
@@ -417,22 +418,34 @@ public class RepositoryPropertiesApiTest {
 				"not a trust store".getBytes());
 		URI https = URI.create("https://localhost:1/");
 
-		Map<String,Map<String,Object>> cases = new HashMap<>();
-		cases.put("absent file", properties(ARTIFACT_REPOSITORY_TRUST_STORE,
-				root.resolve("absent.p12").toString()));
-		cases.put("garbage", properties(ARTIFACT_REPOSITORY_TRUST_STORE,
-				garbage.toString(), ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT,
-				TestCertificates.FORMAT));
+		// Each case changes one thing of a valid trust store, with its format and
+		// password, so that this is the only reason that it can be rejected
+		Map<String,Map<String,Object>> cases = new LinkedHashMap<>();
+		Map<String,Object> absent = trust(certificates);
+		absent.put(ARTIFACT_REPOSITORY_TRUST_STORE,
+				root.resolve("absent.p12").toString());
+		cases.put("absent file", absent);
+		Map<String,Object> notATrustStore = trust(certificates);
+		notATrustStore.put(ARTIFACT_REPOSITORY_TRUST_STORE, garbage.toString());
+		cases.put("not a trust store", notATrustStore);
 		Map<String,Object> wrongPassword = trust(certificates);
 		wrongPassword.put(ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD, "wrong");
 		cases.put("wrong password", wrongPassword);
+		Map<String,Object> noPassword = trust(certificates);
+		noPassword.remove(ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD);
+		cases.put("PKCS12 without its password", noPassword);
 		Map<String,Object> unknownFormat = trust(certificates);
 		unknownFormat.put(ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT, "NoSuchType");
 		cases.put("unknown format", unknownFormat);
-		cases.put("data URI that is not base64", properties(
-				ARTIFACT_REPOSITORY_TRUST_STORE,
-				"data:application/octet-stream,not%20base64",
-				ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT, TestCertificates.FORMAT));
+		// The content is a valid trust store, which is not given in base64
+		StringBuilder escaped = new StringBuilder(
+				"data:application/octet-stream,");
+		for (byte b : Files.readAllBytes(certificates.trustStore)) {
+			escaped.append(String.format("%%%02X", b & 0xFF));
+		}
+		Map<String,Object> notBase64 = trust(certificates);
+		notBase64.put(ARTIFACT_REPOSITORY_TRUST_STORE, escaped.toString());
+		cases.put("data URI that is not base64", notBase64);
 
 		cases.forEach((name, properties) -> assertThatThrownBy(
 				() -> factory.createRepository(https, properties)).as(name)
