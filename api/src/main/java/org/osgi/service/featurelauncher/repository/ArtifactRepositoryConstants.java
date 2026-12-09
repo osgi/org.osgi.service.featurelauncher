@@ -99,7 +99,9 @@ public final class ArtifactRepositoryConstants {
 	 * used when accessing a remote {@link ArtifactRepository} using
 	 * {@link ArtifactRepositoryFactory#createRepository(URI, Map)}. The value
 	 * is a <code>String</code>. The integrity of the trust store is not
-	 * validated if it is not set.
+	 * validated if it is not set, but a format such as <code>PKCS12</code> also
+	 * uses the password to protect the certificates, and cannot be read without
+	 * it.
 	 */
 	public static final String	ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD	= "truststorePassword";
 }
