@@ -19,6 +19,7 @@
 package org.osgi.test.cases.featurelauncher.launcher.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
@@ -28,6 +29,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.jar.Attributes;
 import java.util.jar.JarOutputStream;
@@ -128,5 +130,36 @@ public class ArtifactRepositoryFactoryApiTest {
 		assertThatThrownBy(() -> factory.createRepository(
 				URI.create("tck-unsupported://host/"), new HashMap<>()))
 						.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: the http, https and file schemes are supported")
+	void commonSchemesAreSupported() {
+		// Creating a repository does not need a network
+		for (String uri : new String[] {
+				"http://localhost:1/repo/", "https://localhost:1/repo/",
+				root.toUri().toString()
+		}) {
+			assertThatCode(
+					() -> factory.createRepository(URI.create(uri),
+							new HashMap<>())).as(uri).doesNotThrowAnyException();
+		}
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: a configuration property that is not recognised is ignored")
+	void unrecognisedPropertiesAreIgnored() throws Exception {
+		Path repository = Files.createDirectories(root.resolve("repo"));
+		Path jar = artifact(repository);
+		Map<String,Object> properties = new HashMap<>();
+		properties.put("org.osgi.test.unrecognised", "value");
+
+		ArtifactRepository created = factory
+				.createRepository(repository.toUri(), properties);
+
+		try (InputStream in = created.getArtifact(id("tck:one:1.0.0"))) {
+			assertThat(in).isNotNull();
+			assertThat(in.readAllBytes()).isEqualTo(Files.readAllBytes(jar));
+		}
 	}
 }
