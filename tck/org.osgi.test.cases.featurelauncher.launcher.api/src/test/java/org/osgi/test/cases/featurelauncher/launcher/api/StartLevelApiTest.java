@@ -30,7 +30,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
@@ -195,7 +194,6 @@ public class StartLevelApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher throws NumberFormatException for a start level that is not an integer")
 	@DisplayName("160.3.3: a defaultStartLevel or minimumStartLevel that is not an integer fails the launch")
 	void startLevelThatIsNotAnIntegerFailsTheLaunch() throws Exception {
 		for (String member : new String[] {"defaultStartLevel",
@@ -207,7 +205,6 @@ public class StartLevelApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher does not check the version of the extension")
 	@DisplayName("160.3.3: a missing version of the extension fails the launch")
 	void missingVersionFailsTheLaunch() throws Exception {
 		assertThatThrownBy(() -> launch("[" + bundle("one", null) + "]",
@@ -216,7 +213,6 @@ public class StartLevelApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher does not check the version of the extension")
 	@DisplayName("160.3.3: a version of the extension that is not understood fails the launch")
 	void unsupportedVersionFailsTheLaunch() throws Exception {
 		assertThatThrownBy(() -> launch("[" + bundle("one", null) + "]",
