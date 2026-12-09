@@ -55,6 +55,29 @@ public class LaunchPropertiesApiTest extends LauncherApiSupport {
 	}
 
 	@Test
+	@DisplayName("160.4.2.1: a number is the text exactly as it is written in the JSON")
+	void numbersAreTheirWrittenText() throws Exception {
+		String json = json(Collections.emptyMap(),
+				map("tck.integer", "5000", "tck.decimal", "1.0",
+						"tck.negative.zero", "-0", "tck.exponent", "1e3",
+						"tck.upper.exponent", "2.50E+2"));
+		var framework = launch(builder(json));
+
+		assertThat(property(framework, "tck.integer")).isEqualTo("5000");
+		assertThat(property(framework, "tck.decimal")).isEqualTo("1.0");
+		assertThat(property(framework, "tck.negative.zero")).isEqualTo("-0");
+		assertThat(property(framework, "tck.exponent")).isEqualTo("1e3");
+		assertThat(property(framework, "tck.upper.exponent"))
+				.isEqualTo("2.50E+2");
+	}
+
+	@Test
+	@DisplayName("160.4.2.1: a null value fails the launch")
+	void nullValueFailsTheLaunch() throws Exception {
+		assertLaunchFails("null");
+	}
+
+	@Test
 	@DisplayName("160.4.2.1: an array value fails the launch")
 	void arrayValueFailsTheLaunch() throws Exception {
 		assertLaunchFails("[\"a\",\"b\"]");
