@@ -34,6 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
+import org.osgi.framework.BundleException;
 import org.osgi.framework.launch.Framework;
 import org.osgi.service.featurelauncher.LaunchException;
 
@@ -163,6 +164,7 @@ public class FrameworkFactoryApiTest extends LauncherApiSupport {
 		Thread.currentThread()
 				.setContextClassLoader(loaderWithRecordingFactory());
 		Path repository = Files.createDirectories(root.resolve("repo"));
+		// This bundle does not cause the failure, it is started first
 		bundle(repository, "one", "tck.one");
 		activatorBundle(repository, "failing", "tck.failing",
 				FailingActivator.class, "org.osgi.framework");
@@ -172,7 +174,10 @@ public class FrameworkFactoryApiTest extends LauncherApiSupport {
 
 		assertThatThrownBy(() -> launcher.launch(new StringReader(json))
 				.withRepository(repository(repository)).launchFramework())
-						.isInstanceOf(LaunchException.class);
+						.isInstanceOf(LaunchException.class)
+						.cause().isInstanceOf(BundleException.class)
+						.extracting(t -> ((BundleException) t).getType())
+						.isEqualTo(BundleException.ACTIVATOR_ERROR);
 
 		// The framework is created before any bundle can be started
 		assertThat(RecordingFrameworkFactory.created).hasSize(1);
