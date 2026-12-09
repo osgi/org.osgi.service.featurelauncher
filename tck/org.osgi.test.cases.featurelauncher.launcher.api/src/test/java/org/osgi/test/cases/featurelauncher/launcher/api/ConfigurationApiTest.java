@@ -19,6 +19,7 @@
 package org.osgi.test.cases.featurelauncher.launcher.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.osgi.service.featurelauncher.FeatureLauncherConstants.CONFIGURATION_TIMEOUT;
 
 import java.io.IOException;
 import java.io.StringReader;
@@ -75,6 +76,9 @@ public class ConfigurationApiTest extends LauncherApiSupport {
 	 * The properties of a configuration in the launched framework, read
 	 * through the API of the framework as the test classes are not the ones
 	 * that the framework uses
+	 *
+	 * @return the properties of the one configuration that matches the filter,
+	 *         or <code>null</code> if there is none
 	 */
 	private static Map<String,Object> properties(Framework framework,
 			String filter) throws Exception {
@@ -121,7 +125,8 @@ public class ConfigurationApiTest extends LauncherApiSupport {
 
 		assertThat(framework.getState()).isEqualTo(Bundle.ACTIVE);
 		assertThat(properties(framework, "(service.pid=tck.pid)"))
-				.containsEntry("tck.key", "value");
+				.containsEntry("tck.key", "value")
+				.containsEntry("tck.number", "7");
 	}
 
 	@Test
@@ -136,12 +141,13 @@ public class ConfigurationApiTest extends LauncherApiSupport {
 				new StringReader(json)).withRepository(
 						repository(repositoryWithConfigurationAdmin())));
 
-		assertThat(properties(framework,
-				"(&(service.factoryPid=tck.factory)(tck.key=first))"))
-						.isNotNull();
-		assertThat(properties(framework,
-				"(&(service.factoryPid=tck.factory)(tck.key=second))"))
-						.isNotNull();
+		// The PID of a factory configuration is the factory PID and its name
+		assertThat(properties(framework, "(service.pid=tck.factory~one)"))
+				.containsEntry("service.factoryPid", "tck.factory")
+				.containsEntry("tck.key", "first");
+		assertThat(properties(framework, "(service.pid=tck.factory~two)"))
+				.containsEntry("service.factoryPid", "tck.factory")
+				.containsEntry("tck.key", "second");
 	}
 
 	@Test
@@ -170,8 +176,9 @@ public class ConfigurationApiTest extends LauncherApiSupport {
 						.replace("\"complete\":true",
 								"\"complete\":true,\"configurations\":{\"tck.pid\":{\"tck.key\":\"value\"}}");
 
+		// The documented type of the timeout is Long
 		Framework framework = launch(builder(json).withConfiguration(
-				Collections.singletonMap("configuration.timeout", -1)));
+				Collections.singletonMap(CONFIGURATION_TIMEOUT, -1L)));
 
 		assertThat(framework.getState()).isEqualTo(Bundle.ACTIVE);
 	}
