@@ -23,8 +23,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.StringReader;
 import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.Map;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -85,19 +87,40 @@ public class RepositoriesApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@DisplayName("160.3.4.2: a decorator is given the configured repositories and cannot remove them")
+	@DisplayName("160.3.4.2: a decorator is given the configured repositories and cannot remove or replace them")
 	void decoratorCannotRemoveRepositories() throws Exception {
 		ArtifactRepository configured = repositoryWithBundle();
+		ArtifactRepository other = id -> null;
 		List<ArtifactRepository> seen = new ArrayList<>();
-		AtomicReference<Throwable> removal = new AtomicReference<>();
+		Map<String,Runnable> attempts = new LinkedHashMap<>();
+		Map<String,Boolean> succeeded = new LinkedHashMap<>();
 		FeatureDecorator decorator = (feature, repositories, builder,
 				factory) -> {
 			seen.addAll(repositories);
-			try {
-				repositories.remove(configured);
-			} catch (RuntimeException e) {
-				removal.set(e);
-			}
+			attempts.put("remove(Object)",
+					() -> repositories.remove(configured));
+			attempts.put("remove(int)", () -> repositories.remove(0));
+			attempts.put("set", () -> repositories.set(0, other));
+			attempts.put("clear", repositories::clear);
+			attempts.put("removeAll",
+					() -> repositories.removeAll(List.of(configured)));
+			attempts.put("retainAll",
+					() -> repositories.retainAll(List.of(other)));
+			attempts.put("removeIf", () -> repositories.removeIf(r -> true));
+			attempts.put("replaceAll", () -> repositories.replaceAll(r -> other));
+			attempts.put("iterator remove", () -> {
+				Iterator<ArtifactRepository> iterator = repositories.iterator();
+				iterator.next();
+				iterator.remove();
+			});
+			attempts.forEach((name, attempt) -> {
+				try {
+					attempt.run();
+					succeeded.put(name, true);
+				} catch (RuntimeException e) {
+					succeeded.put(name, false);
+				}
+			});
 			return feature;
 		};
 
@@ -106,7 +129,8 @@ public class RepositoriesApiTest extends LauncherApiSupport {
 				.withRepository(configured).withDecorator(decorator));
 
 		assertThat(seen).contains(configured);
-		assertThat(removal.get()).isNotNull();
+		assertThat(succeeded).hasSameSizeAs(attempts);
+		assertThat(succeeded.values()).doesNotContain(true);
 		assertThat(symbolicNames(framework)).contains("tck.one");
 	}
 }
