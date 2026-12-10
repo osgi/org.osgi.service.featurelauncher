@@ -49,7 +49,6 @@ import java.util.jar.Manifest;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -134,7 +133,6 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not enforce the snapshot and release properties")
 	@DisplayName("160.2.1.3: a repository with snapshots disabled does not have a snapshot version")
 	void snapshotsDisabled() throws Exception {
 		for (Object disabled : new Object[] {
@@ -152,7 +150,6 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not enforce the snapshot and release properties")
 	@DisplayName("160.2.1.3: a repository with releases disabled does not have a release version")
 	void releasesDisabled() throws Exception {
 		for (Object disabled : new Object[] {
@@ -190,7 +187,6 @@ public class RepositoryPropertiesApiTest {
 	// Types of values
 
 	@Test
-	@Disabled("The reference factory does not validate the type of a property")
 	@DisplayName("160.2.1.3: a boolean property that is neither a Boolean nor true or false is rejected")
 	void invalidBooleanValuesAreRejected() {
 		for (String name : new String[] {
@@ -211,7 +207,6 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not validate the type of a property")
 	@DisplayName("160.2.1.3: a property that must be a String is rejected if it is of another type")
 	void nonStringValuesAreRejected() throws Exception {
 		try (TestRepositoryServer server = new TestRepositoryServer(
@@ -279,7 +274,6 @@ public class RepositoryPropertiesApiTest {
 	// Credentials
 
 	@Test
-	@Disabled("The reference factory does not give the bearer token precedence over the user")
 	@DisplayName("160.2.1.3: a bearer token is used in preference to a user and password")
 	void bearerTokenWinsOverUser() throws Exception {
 		try (TestRepositoryServer server = new TestRepositoryServer(
@@ -329,7 +323,6 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory returns null if the server cannot be reached")
 	@DisplayName("160.2.1.3: a server that cannot be reached throws an exception and does not return null")
 	void unreachableServerThrows() throws Exception {
 		ArtifactRepository created;
@@ -345,7 +338,6 @@ public class RepositoryPropertiesApiTest {
 	// Trust store
 
 	@Test
-	@Disabled("The reference factory returns null if the server cannot be trusted")
 	@DisplayName("160.2.1.3: a certificate that is not in the platform trust anchors is not trusted without a trust store")
 	void unknownCertificateIsNotTrusted() throws Exception {
 		TestCertificates certificates = new TestCertificates(
@@ -361,7 +353,6 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory returns null if the server cannot be trusted")
 	@DisplayName("160.2.1.3: the trust store replaces the trust anchors, so a certificate that it does not hold is not trusted")
 	void trustStoreReplacesTheTrustAnchors() throws Exception {
 		TestCertificates server = new TestCertificates(root.resolve("server"));
@@ -413,7 +404,6 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not support the trust store properties")
 	@DisplayName("160.2.1.3: a trust store that cannot be read or is not valid is rejected when the repository is created")
 	void invalidTrustStoreIsRejected() throws Exception {
 		TestCertificates certificates = new TestCertificates(
