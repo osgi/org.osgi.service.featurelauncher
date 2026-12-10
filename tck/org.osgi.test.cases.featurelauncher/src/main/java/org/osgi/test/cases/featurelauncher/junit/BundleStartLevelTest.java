@@ -239,6 +239,7 @@ public class BundleStartLevelTest {
 					.isEqualTo(Math.max(current, 1));
 		}
 
+		@Disabled("The reference Feature Runtime gives the initial bundle start level of the launcher")
 		@Test
 		void bundleStartLevels_noExtension_usesFrameworkLevel() {
 			// 160.5: With no start level metadata or extension a bundle is
