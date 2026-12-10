@@ -23,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Collections;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.osgi.service.featurelauncher.LaunchException;
@@ -49,7 +48,6 @@ public class FrameworkSelectionApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher fails with a StackOverflowError when a repository that is not on the file system lacks the artifact")
 	@DisplayName("160.4.2.2: a mandatory launch-framework with no available artifact fails the launch")
 	void mandatoryWithNoAvailableArtifactFailsTheLaunch() throws Exception {
 		String json = json(Collections.emptyMap(), Collections.emptyMap(),
@@ -60,7 +58,6 @@ public class FrameworkSelectionApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher fails with a StackOverflowError when a repository that is not on the file system lacks the artifact")
 	@DisplayName("160.4.2.2: the failure is the same if none of several artifacts is available")
 	void mandatoryWithNoneOfSeveralAvailableFailsTheLaunch()
 			throws Exception {
@@ -73,7 +70,6 @@ public class FrameworkSelectionApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher fails with a StackOverflowError when a repository that is not on the file system lacks the artifact")
 	@DisplayName("160.4.2.2, 160.4.3.2: an optional launch-framework with no available artifact uses the framework on the class path")
 	void optionalWithNoAvailableArtifactUsesTheClassPath() throws Exception {
 		String json = json(Collections.emptyMap(), Collections.emptyMap(),
