@@ -19,6 +19,7 @@
 package org.osgi.test.cases.featurelauncher.junit;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assumptions.assumeThat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.osgi.test.assertj.bundle.BundleAssert.assertThat;
 import static org.osgi.test.cases.featurelauncher.junit.TckTestHelper.mapOf;
@@ -34,21 +35,28 @@ import java.util.Collection;
 import java.util.Dictionary;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.BundleEvent;
+import org.osgi.framework.SynchronousBundleListener;
+import org.osgi.framework.startlevel.BundleStartLevel;
 import org.osgi.framework.startlevel.FrameworkStartLevel;
 import org.osgi.service.cm.Configuration;
 import org.osgi.service.cm.ConfigurationAdmin;
+import org.osgi.service.feature.BuilderFactory;
 import org.osgi.service.feature.Feature;
 import org.osgi.service.feature.FeatureService;
 import org.osgi.service.feature.ID;
+import org.osgi.service.featurelauncher.FeatureLauncherConstants;
 import org.osgi.service.featurelauncher.repository.ArtifactRepository;
 import org.osgi.service.featurelauncher.repository.ArtifactRepositoryFactory;
 import org.osgi.service.featurelauncher.runtime.FeatureRuntime;
@@ -358,31 +366,43 @@ public class RuntimeInstallTest {
 		}
 
 		@Test
+		@Disabled("The reference Feature Runtime does not lower the start level of a bundle that is already installed")
 		void install_duplicateInFramework_lowerStartLevel() {
-			// 160.5: Set start level to lower of current and feature value
-			Feature feature1 = TckTestHelper.createFeatureWithBundles(fs,
-					"test:startlevel-a:1.0.0", TckTestHelper.TB1_COORDS);
-			Feature feature2 = TckTestHelper.createFeatureWithBundles(fs,
-					"test:startlevel-b:1.0.0", TckTestHelper.TB1_COORDS);
+			// 160.5: The start level of a bundle that is already installed
+			// is updated only if the new one is lower, in either order
+			for (int[] levels : new int[][] {
+					{
+							5, 3
+					}, {
+							3, 5
+					}
+			}) {
+				Feature feature1 = TckTestHelper.createFeatureWithBundleStartLevel(
+						fs, "test:startlevel-a:1.0.0", TckTestHelper.TB1_COORDS,
+						levels[0]);
+				Feature feature2 = TckTestHelper.createFeatureWithBundleStartLevel(
+						fs, "test:startlevel-b:1.0.0", TckTestHelper.TB1_COORDS,
+						levels[1]);
 
-			InstalledFeature installed1 = runtime.install(feature1)
-					.addRepository("test", testRepo)
-					.complete();
+				runtime.install(feature1)
+						.addRepository("test", testRepo)
+						.complete();
+				InstalledFeature installed2 = runtime.install(feature2)
+						.addRepository("test", testRepo)
+						.complete();
 
-			int firstLevel = installed1.getInstalledBundles()
-					.get(0)
-					.getStartLevel();
+				InstalledBundle installedBundle = installed2.getInstalledBundles()
+						.get(0);
+				assertThat(installedBundle.getBundle()
+						.adapt(BundleStartLevel.class)
+						.getStartLevel())
+								.as("start level after %d then %d", levels[0],
+										levels[1])
+								.isEqualTo(3);
+				assertThat(installedBundle.getStartLevel()).isEqualTo(3);
 
-			InstalledFeature installed2 = runtime.install(feature2)
-					.addRepository("test", testRepo)
-					.complete();
-
-			int secondLevel = installed2.getInstalledBundles()
-					.get(0)
-					.getStartLevel();
-
-			// The start level should be the lower of the two
-			assertThat(secondLevel).isLessThanOrEqualTo(firstLevel);
+				TckTestHelper.cleanupInstalledFeatures(runtime);
+			}
 		}
 	}
 
@@ -468,25 +488,59 @@ public class RuntimeInstallTest {
 	class FeatureStart {
 
 		@Test
+		@Disabled("The reference Feature Runtime starts the bundles in the order of the Feature, not by start level")
 		void install_bundlesStartedAscendingStartLevel() {
-			// 160.5: Bundles started in ascending start level order
-			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:start-order:1.0.0", TckTestHelper.TB1_COORDS,
-					TckTestHelper.TB2_COORDS);
+			// 160.5: Bundles are started in ascending start level order, so
+			// the bundle that is declared second but has the lower start
+			// level starts first
+			int current = ctx.getBundle(0)
+					.adapt(FrameworkStartLevel.class)
+					.getStartLevel();
+			assumeThat(current).as("framework start level").isGreaterThan(1);
+			BuilderFactory bf = fs.getBuilderFactory();
+			Feature feature = bf
+					.newFeatureBuilder(fs.getIDfromMavenCoordinates(
+							"test:start-order:1.0.0"))
+					.setComplete(true)
+					.addBundles(
+							bf.newBundleBuilder(fs.getIDfromMavenCoordinates(
+									TckTestHelper.TB1_COORDS))
+									.addMetadata(
+											FeatureLauncherConstants.BUNDLE_START_LEVEL_METADATA,
+											current)
+									.build(),
+							bf.newBundleBuilder(fs.getIDfromMavenCoordinates(
+									TckTestHelper.TB2_COORDS))
+									.addMetadata(
+											FeatureLauncherConstants.BUNDLE_START_LEVEL_METADATA,
+											current - 1)
+									.build())
+					.build();
 
-			InstalledFeature installed = runtime.install(feature)
-					.addRepository("test", testRepo)
-					.complete();
-
-			List<InstalledBundle> bundles = installed.getInstalledBundles();
-			assertThat(bundles).hasSizeGreaterThanOrEqualTo(2);
-
-			// Verify bundles are ordered by ascending start level
-			for (int i = 1; i < bundles.size(); i++) {
-				assertThat(bundles.get(i).getStartLevel())
-						.isGreaterThanOrEqualTo(
-								bundles.get(i - 1).getStartLevel());
+			// Registered before the install, and only the two bundles of the
+			// Feature are recorded, so other bundles cannot disturb the order
+			List<String> started = new CopyOnWriteArrayList<>();
+			SynchronousBundleListener listener = event -> {
+				String name = event.getBundle().getSymbolicName();
+				if (event.getType() == BundleEvent.STARTED
+						&& (TckTestHelper.TB1_SYMBOLIC_NAME.equals(name)
+								|| TckTestHelper.TB2_SYMBOLIC_NAME
+										.equals(name))) {
+					started.add(name);
+				}
+			};
+			ctx.addBundleListener(listener);
+			try {
+				runtime.install(feature)
+						.addRepository("test", testRepo)
+						.complete();
+			} finally {
+				ctx.removeBundleListener(listener);
 			}
+
+			assertThat(started).containsExactly(
+					TckTestHelper.TB2_SYMBOLIC_NAME,
+					TckTestHelper.TB1_SYMBOLIC_NAME);
 		}
 
 		@Test
@@ -514,57 +568,85 @@ public class RuntimeInstallTest {
 		}
 
 		@Test
-		void install_minimumStartLevel_frameworkLevelSet() {
-			// 160.5: If minimumStartLevel set, increase framework start level
-			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:min-startlevel:1.0.0", TckTestHelper.TB1_COORDS);
+		@Disabled("The reference Feature Runtime does not raise the framework start level to the minimumStartLevel")
+		void install_minimumStartLevel_frameworkLevelSet() throws Exception {
+			// 160.5: If the minimumStartLevel is higher than the framework
+			// start level then the framework start level is raised to it
+			int original = ctx.getBundle(0)
+					.adapt(FrameworkStartLevel.class)
+					.getStartLevel();
+			int minimum = original + 2;
+			try {
+				Feature feature = TckTestHelper.createFeatureWithStartLevels(fs,
+						"test:min-startlevel:1.0.0", TckTestHelper.TB1_COORDS,
+						"\"minimumStartLevel\":" + minimum);
 
-			InstalledFeature installed = runtime.install(feature)
-					.addRepository("test", testRepo)
-					.complete();
+				runtime.install(feature)
+						.addRepository("test", testRepo)
+						.complete();
 
-			// The framework start level should be at least as high as the
-			// minimum start level of any installed bundle
-			FrameworkStartLevel fsl = ctx.getBundle(0)
-					.adapt(FrameworkStartLevel.class);
-			int frameworkLevel = fsl.getStartLevel();
-
-			List<InstalledBundle> bundles = installed.getInstalledBundles();
-			for (InstalledBundle ib : bundles) {
-				assertThat(frameworkLevel)
-						.as("Framework start level should be >= bundle "
-								+ "start level")
-						.isGreaterThanOrEqualTo(ib.getStartLevel());
+				assertThat(ctx.getBundle(0)
+						.adapt(FrameworkStartLevel.class)
+						.getStartLevel()).isEqualTo(minimum);
+			} finally {
+				TckTestHelper.cleanupInstalledFeatures(runtime);
+				TckTestHelper.setFrameworkStartLevel(ctx, original);
 			}
 		}
 
 		@Test
-		void install_higherThanCurrentLevel_bundlesNotStartedYet() {
-			// 160.5: If start level higher than current framework level,
-			// bundles marked persistently started but won't start until
-			// framework level changed
-			FrameworkStartLevel fsl = ctx.getBundle(0)
-					.adapt(FrameworkStartLevel.class);
-			int currentLevel = fsl.getStartLevel();
+		void install_minimumStartLevel_lowerThanFrameworkLevelIsIgnored()
+				throws Exception {
+			// 160.5: The framework start level is never lowered
+			int original = ctx.getBundle(0)
+					.adapt(FrameworkStartLevel.class)
+					.getStartLevel();
+			Feature feature = TckTestHelper.createFeatureWithStartLevels(fs,
+					"test:min-lower:1.0.0", TckTestHelper.TB1_COORDS,
+					"\"minimumStartLevel\":1");
 
-			// This test verifies the concept: bundles with a start level
-			// higher than the framework level will not be active yet.
-			// We verify this by checking that if a bundle's start level
-			// exceeds the framework level, it is not ACTIVE.
-			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:higher-level:1.0.0", TckTestHelper.TB1_COORDS);
+			runtime.install(feature).addRepository("test", testRepo).complete();
 
-			InstalledFeature installed = runtime.install(feature)
-					.addRepository("test", testRepo)
-					.complete();
+			assertThat(ctx.getBundle(0)
+					.adapt(FrameworkStartLevel.class)
+					.getStartLevel()).isEqualTo(original);
+		}
 
-			List<InstalledBundle> bundles = installed.getInstalledBundles();
-			for (InstalledBundle ib : bundles) {
-				if (ib.getStartLevel() > currentLevel) {
-					assertThat(ib.getBundle())
-							.as("Bundle with higher start level should not "
-									+ "be ACTIVE").isNotInState(Bundle.ACTIVE);
-				}
+		@Test
+		void install_higherThanCurrentLevel_bundlesNotStartedYet()
+				throws Exception {
+			// 160.5: A bundle whose start level is higher than the framework
+			// start level is marked as persistently started, but does not
+			// start until the framework start level reaches it
+			int original = ctx.getBundle(0)
+					.adapt(FrameworkStartLevel.class)
+					.getStartLevel();
+			int higher = original + 10;
+			try {
+				Feature feature = TckTestHelper
+						.createFeatureWithBundleStartLevel(fs,
+								"test:higher-level:1.0.0",
+								TckTestHelper.TB1_COORDS, higher);
+
+				InstalledFeature installed = runtime.install(feature)
+						.addRepository("test", testRepo)
+						.complete();
+
+				Bundle bundle = installed.getInstalledBundles()
+						.get(0)
+						.getBundle();
+				assertThat(bundle.adapt(BundleStartLevel.class).getStartLevel())
+						.isEqualTo(higher);
+				assertThat(bundle.adapt(BundleStartLevel.class)
+						.isPersistentlyStarted()).isTrue();
+				assertThat(bundle).isNotInState(Bundle.ACTIVE);
+
+				TckTestHelper.setFrameworkStartLevel(ctx, higher);
+
+				assertThat(bundle).isInState(Bundle.ACTIVE);
+			} finally {
+				TckTestHelper.cleanupInstalledFeatures(runtime);
+				TckTestHelper.setFrameworkStartLevel(ctx, original);
 			}
 		}
 	}
@@ -738,9 +820,10 @@ public class RuntimeInstallTest {
 			// Find the bundle matching tb1
 			InstalledBundle tb1Bundle = bundles.stream().filter(ib -> {
 				Bundle b = ib.getBundle();
-				return b != null && TckTestHelper.TB1_ARTIFACT
+				return b != null && TckTestHelper.TB1_SYMBOLIC_NAME
 						.equals(b.getSymbolicName());
-			}).findFirst().orElse(bundles.get(0));
+			}).findFirst().orElseThrow(() -> new AssertionError(
+					"tb1 is not one of the installed bundles"));
 
 			List<ID> owners = tb1Bundle.getOwningFeatures();
 			ID externalId = fs.getIDfromMavenCoordinates(

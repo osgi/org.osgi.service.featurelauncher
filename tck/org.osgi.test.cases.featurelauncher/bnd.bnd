@@ -14,13 +14,14 @@ Require-Capability: \
 
 # Test bundles are built on demand from bnd/<name>.bnd (cnf Make recipe) and
 # embedded at the bundle root; tests load them via getResourceAsStream("/<name>.jar").
-# tb1-3: minimal no-op bundles. tb4: fails on start. tbmv1/tbmv2: same symbolic
+# tb1-3: minimal no-op bundles. tb4: fails on start. tb5: cannot resolve. tbmv1/tbmv2: same symbolic
 # name at versions 1.0.0/1.1.0 for bundle-merge tests.
 -includeresource					= \
 	tb1.jar, \
 	tb2.jar, \
 	tb3.jar, \
 	tb4.jar, \
+	tb5.jar, \
 	tbmv1.jar, \
 	tbmv2.jar
 

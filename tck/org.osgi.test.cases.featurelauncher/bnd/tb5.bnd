@@ -1,0 +1,6 @@
+Bundle-Version: 1.0.0
+Bundle-Name: Feature Launcher Test Bundle 5
+Bundle-Description: Test bundle that cannot resolve, as it requires a capability that nothing provides
+-privatepackage: ${p}.tb1.*
+Import-Package: org.osgi.framework, *
+Require-Capability: org.osgi.test.cases.featurelauncher.unavailable;filter:="(unavailable=true)"
