@@ -19,6 +19,7 @@
 package org.osgi.test.cases.featurelauncher.junit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -140,16 +141,17 @@ public class RemoteArtifactRepositoryTest {
 		}
 
 		@Test
-		void basicAuth_missingCredentials_returnsNull() throws Exception {
+		void basicAuth_missingCredentials_throws() throws Exception {
 			server.requireBasicAuth("alice", "secret");
 			ArtifactRepository repo = factory.createRepository(
 					URI.create(server.baseUri()),
 					props(ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_NAME,
 							"remote"));
 			ID id = fs.getIDfromMavenCoordinates(TckTestHelper.TB1_COORDS);
-			// 160.2: getArtifact returns null when the artifact cannot be
-			// retrieved (here: 401 Unauthorized)
-			assertThat(repo.getArtifact(id)).isNull();
+			// 160.2.1.3: a request that fails for a reason other than a missing
+			// artifact (here: 401 Unauthorized) throws rather than returns null
+			assertThatThrownBy(() -> repo.getArtifact(id))
+					.isInstanceOf(RuntimeException.class);
 		}
 
 		@Test
