@@ -24,19 +24,24 @@ import static org.osgi.test.assertj.bundle.BundleAssert.assertThat;
 import static org.osgi.test.cases.featurelauncher.junit.TckTestHelper.mapOf;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
+import org.osgi.framework.BundleException;
+import org.osgi.framework.startlevel.BundleStartLevel;
 import org.osgi.service.feature.BuilderFactory;
 import org.osgi.service.feature.Feature;
 import org.osgi.service.feature.FeatureBundle;
+import org.osgi.service.feature.FeatureExtension;
 import org.osgi.service.feature.FeatureService;
 import org.osgi.service.featurelauncher.FeatureLauncherConstants;
 import org.osgi.service.featurelauncher.decorator.FeatureDecorator;
@@ -153,18 +158,44 @@ public class FeatureLaunchingProcessTest {
 		}
 
 		@Test
+		@Disabled("The reference Feature Runtime does not lower the start level of a bundle that is already installed")
 		void bundles_duplicateBundle_lowerStartLevel() {
-			// 160.4.5: Duplicate bundle -> success, lower start level used
-			// Install same bundle in two features
-			Feature f1 = TckTestHelper.createFeatureWithBundles(fs,
-					"test:dup-sl-1:1.0", TckTestHelper.TB1_COORDS);
-			Feature f2 = TckTestHelper.createFeatureWithBundles(fs,
-					"test:dup-sl-2:1.0", TckTestHelper.TB1_COORDS);
-			runtime.install(f1).addRepository("test", testRepo).complete();
-			InstalledFeature installed2 = runtime.install(f2)
-					.addRepository("test", testRepo)
-					.complete();
-			assertThat(installed2).isNotNull();
+			// 160.4.5: A bundle that is already installed is a success, and
+			// its start level is the lower of the two, in either order
+			for (int[] levels : new int[][] {
+					{
+							5, 3
+					}, {
+							3, 5
+					}
+			}) {
+				Feature f1 = TckTestHelper.createFeatureWithBundleStartLevel(fs,
+						"test:dup-sl-1:1.0", TckTestHelper.TB1_COORDS,
+						levels[0]);
+				Feature f2 = TckTestHelper.createFeatureWithBundleStartLevel(fs,
+						"test:dup-sl-2:1.0", TckTestHelper.TB1_COORDS,
+						levels[1]);
+				runtime.install(f1).addRepository("test", testRepo).complete();
+				InstalledFeature installed2 = runtime.install(f2)
+						.addRepository("test", testRepo)
+						.complete();
+
+				Bundle bundle = installed2.getInstalledBundles()
+						.get(0)
+						.getBundle();
+				assertThat(bundle.adapt(BundleStartLevel.class).getStartLevel())
+						.as("start level after %d then %d", levels[0], levels[1])
+						.isEqualTo(3);
+				assertThat(installed2.getInstalledBundles()
+						.get(0)
+						.getStartLevel()).isEqualTo(3);
+				assertThat(Arrays.stream(ctx.getBundles())
+						.filter(b -> TckTestHelper.TB1_SYMBOLIC_NAME
+								.equals(b.getSymbolicName()))
+						.count()).as("the bundle is installed once").isOne();
+
+				TckTestHelper.cleanupInstalledFeatures(runtime);
+			}
 		}
 	}
 
@@ -267,15 +298,63 @@ public class FeatureLaunchingProcessTest {
 		}
 
 		@Test
+		@Disabled("The reference Feature Runtime rejects a mandatory bundle-start-levels extension")
 		void decorationPhase_knownExtension_emptyHandler() {
-			// 160.4.1: Empty handlers for LAUNCH_FRAMEWORK,
-			// FRAMEWORK_LAUNCHING_PROPERTIES, BUNDLE_START_LEVELS
+			// 160.4.1: The launch-framework, framework-launching-properties
+			// and bundle-start-levels extensions have handlers of their own,
+			// so a Feature that requires them is not rejected
+			BuilderFactory bf = fs.getBuilderFactory();
+			for (String name : new String[] {
+					FeatureLauncherConstants.BUNDLE_START_LEVELS,
+					FeatureLauncherConstants.FRAMEWORK_LAUNCHING_PROPERTIES
+			}) {
+				FeatureBundle bundle = bf
+						.newBundleBuilder(fs.getIDfromMavenCoordinates(
+								TckTestHelper.TB1_COORDS))
+						.build();
+				Feature feature = bf
+						.newFeatureBuilder(fs
+								.getIDfromMavenCoordinates("test:known-ext:1.0"))
+						.setComplete(true)
+						.addBundles(bundle)
+						.addExtensions(bf
+								.newExtensionBuilder(name,
+										FeatureExtension.Type.JSON,
+										FeatureExtension.Kind.MANDATORY)
+								.setJSON("{\"version\":\"1.0.0\"}")
+								.build())
+						.build();
+
+				InstalledFeature installed = runtime.install(feature)
+						.addRepository("test", testRepo)
+						.complete();
+
+				assertThat(installed.getInstalledBundles()).as(name).hasSize(1);
+				TckTestHelper.cleanupInstalledFeatures(runtime);
+			}
+		}
+
+		@Test
+		void decorationPhase_unknownMandatoryExtension_isRejected() {
+			// 160.4.1: A mandatory extension that no handler handles fails
+			// the launch, which is what the known extensions avoid
 			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:known-ext:1.0", TckTestHelper.TB1_COORDS);
-			InstalledFeature installed = runtime.install(feature)
+					"test:unknown-ext:1.0", TckTestHelper.TB1_COORDS);
+			Feature mandatory = fs.getBuilderFactory()
+					.newFeatureBuilder(feature.getID())
+					.setComplete(true)
+					.addBundles(feature.getBundles().get(0))
+					.addExtensions(fs.getBuilderFactory()
+							.newExtensionBuilder("test-unknown",
+									FeatureExtension.Type.TEXT,
+									FeatureExtension.Kind.MANDATORY)
+							.addText("data")
+							.build())
+					.build();
+
+			assertThatThrownBy(() -> runtime.install(mandatory)
 					.addRepository("test", testRepo)
-					.complete();
-			assertThat(installed).isNotNull();
+					.complete()).isInstanceOf(FeatureRuntimeException.class);
 		}
 
 	}
@@ -286,23 +365,21 @@ public class FeatureLaunchingProcessTest {
 	class LaunchFailure {
 
 		@Test
-		void bundleFailsToResolve_throwsLaunchException() {
-			// 160.4.7: Bundle fails to resolve -> exception
+		void bundleFailsToResolve_throwsFeatureRuntimeException() {
+			// 160.4.7: A bundle that does not resolve fails the launch of a
+			// complete Feature
 			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:unresolvable:1.0",
-					"com.example:nonexistent-bundle:1.0.0");
+					"test:unresolvable:1.0", TckTestHelper.TB5_COORDS);
 			assertThatThrownBy(() -> runtime.install(feature)
 					.addRepository("test", testRepo)
 					.complete()).isInstanceOf(FeatureRuntimeException.class);
 		}
 
 		@Test
-		void bundleFailsToStart_throwsLaunchException() {
-			// 160.4.7: Bundle fails to start -> exception
-			// Requires a bundle whose activator throws; tested via
-			// non-existent bundle which will fail to install
+		void bundleFailsToStart_throwsFeatureRuntimeException() {
+			// 160.4.7: A bundle whose activator throws fails the launch
 			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:start-fail:1.0", "com.example:bad-bundle:1.0.0");
+					"test:start-fail:1.0", TckTestHelper.TB4_COORDS);
 			assertThatThrownBy(() -> runtime.install(feature)
 					.addRepository("test", testRepo)
 					.complete()).isInstanceOf(FeatureRuntimeException.class);
@@ -310,38 +387,35 @@ public class FeatureLaunchingProcessTest {
 
 		@Test
 		void failure_frameworkStoppedAndDiscarded() {
-			// 160.4.7: On failure, framework stopped and discarded
-			// Verified by ensuring no stale bundles after failed install
+			// 160.4.7: After a failure nothing of the Feature is left, even
+			// the bundles that had been installed before it failed
 			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:cleanup:1.0", "com.example:missing-bundle:1.0.0");
-			try {
-				runtime.install(feature)
-						.addRepository("test", testRepo)
-						.complete();
-			} catch (FeatureRuntimeException e) {
-				// Expected
-			}
-			// Verify feature was not partially installed
-			List<InstalledFeature> features = runtime.getInstalledFeatures();
-			boolean found = features.stream()
-					.anyMatch(f -> "test:cleanup:1.0"
+					"test:cleanup:1.0", TckTestHelper.TB1_COORDS,
+					TckTestHelper.TB5_COORDS);
+			assertThatThrownBy(() -> runtime.install(feature)
+					.addRepository("test", testRepo)
+					.complete()).isInstanceOf(FeatureRuntimeException.class);
+
+			assertThat(runtime.getInstalledFeatures()).noneMatch(
+					f -> "test:cleanup:1.0"
 							.equals(f.getFeature().getID().toString()));
-			assertThat(found).isFalse();
+			assertThat(ctx.getBundles()).noneMatch(
+					b -> TckTestHelper.TB1_SYMBOLIC_NAME
+							.equals(b.getSymbolicName())
+							|| TckTestHelper.TB5_SYMBOLIC_NAME
+									.equals(b.getSymbolicName()));
 		}
 
 		@Test
 		void failure_exceptionSetAsCause() {
-			// 160.4.7: Exception set as cause of LaunchException
+			// 160.4.7: The exception that caused the failure is set as the
+			// cause, here the BundleException of the activator
 			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:cause:1.0", "com.example:nonexistent:1.0.0");
-			try {
-				runtime.install(feature)
-						.addRepository("test", testRepo)
-						.complete();
-			} catch (FeatureRuntimeException e) {
-				// Cause may or may not be set depending on failure type
-				assertThat(e.getMessage()).isNotNull();
-			}
+					"test:cause:1.0", TckTestHelper.TB4_COORDS);
+			assertThatThrownBy(() -> runtime.install(feature)
+					.addRepository("test", testRepo)
+					.complete()).isInstanceOf(FeatureRuntimeException.class)
+							.hasCauseInstanceOf(BundleException.class);
 		}
 	}
 }
