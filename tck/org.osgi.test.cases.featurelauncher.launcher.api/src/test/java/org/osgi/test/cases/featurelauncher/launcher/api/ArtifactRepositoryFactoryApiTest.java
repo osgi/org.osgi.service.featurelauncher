@@ -123,6 +123,20 @@ public class ArtifactRepositoryFactoryApiTest {
 	}
 
 	@Test
+	@DisplayName("160.2.1.2: a file URI that is missing or is not a directory is rejected")
+	void createRepositoryChecksItsFileUri() throws Exception {
+		Path file = Files.write(root.resolve("file"), new byte[0]);
+		Map<String,Object> properties = new HashMap<>();
+
+		assertThatThrownBy(() -> factory
+				.createRepository(root.resolve("absent").toUri(), properties))
+						.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(
+				() -> factory.createRepository(file.toUri(), properties))
+						.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
 	@DisplayName("160.2.1.3: an invalid URI is rejected")
 	void createRepositoryChecksItsUri() {
 		assertThatThrownBy(
