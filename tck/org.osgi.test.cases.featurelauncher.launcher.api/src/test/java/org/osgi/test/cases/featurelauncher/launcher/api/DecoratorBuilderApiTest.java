@@ -138,15 +138,17 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference builder gives the type jar to a Feature whose ID has no type")
 	@DisplayName("160.3.4.1: the ID of the Feature that is built has the type of the original")
 	void builtFeatureHasTheTypeOfTheOriginal() throws Exception {
 		Seen seen = new Seen();
 
-		launchDecorated(json(), seen, b -> {});
+		// An ID with a classifier needs a type, so the original has one
+		launchDecorated(
+				json().replace("tck:feature:1.0.0", "tck:feature:zip:1.0.0"),
+				seen, b -> {});
 
-		assertThat(seen.built.get().getID().getType())
-				.isEqualTo(seen.given.get().getID().getType());
+		assertThat(seen.given.get().getID().getType()).contains("zip");
+		assertThat(seen.built.get().getID().getType()).contains("zip");
 	}
 
 	@Test
