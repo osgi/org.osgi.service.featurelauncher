@@ -19,6 +19,7 @@
 package org.osgi.test.cases.featurelauncher.launcher.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_BEARER_TOKEN;
 import static org.osgi.service.featurelauncher.repository.ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_NAME;
@@ -199,10 +200,12 @@ public class RepositoryPropertiesApiTest {
 			for (Object invalid : new Object[] {
 					"maybe", "", Integer.valueOf(1)
 			}) {
-				assertThatThrownBy(() -> factory.createRepository(
-						repository.toUri(), properties(name, invalid)))
-								.as("%s=%s", name, invalid)
-								.isInstanceOf(IllegalArgumentException.class);
+				// as() comes first so that the report names the case that was
+				// not rejected
+				assertThatExceptionOfType(IllegalArgumentException.class)
+						.as("%s=%s", name, invalid)
+						.isThrownBy(() -> factory.createRepository(
+								repository.toUri(), properties(name, invalid)));
 			}
 		}
 	}
@@ -216,12 +219,15 @@ public class RepositoryPropertiesApiTest {
 			for (String name : new String[] {
 					ARTIFACT_REPOSITORY_NAME, ARTIFACT_REPOSITORY_USER,
 					ARTIFACT_REPOSITORY_PASSWORD,
-					ARTIFACT_REPOSITORY_BEARER_TOKEN
+					ARTIFACT_REPOSITORY_BEARER_TOKEN, ARTIFACT_REPOSITORY_TRUST_STORE,
+					ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT,
+					ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD
 			}) {
-				assertThatThrownBy(() -> factory.createRepository(server.uri(),
-						properties(name, Integer.valueOf(1))))
-								.as(name)
-								.isInstanceOf(IllegalArgumentException.class);
+				// The type is checked even where the property does not apply
+				assertThatExceptionOfType(IllegalArgumentException.class)
+						.as(name)
+						.isThrownBy(() -> factory.createRepository(server.uri(),
+								properties(name, Integer.valueOf(1))));
 			}
 		}
 	}
@@ -447,8 +453,9 @@ public class RepositoryPropertiesApiTest {
 		notBase64.put(ARTIFACT_REPOSITORY_TRUST_STORE, escaped.toString());
 		cases.put("data URI that is not base64", notBase64);
 
-		cases.forEach((name, properties) -> assertThatThrownBy(
-				() -> factory.createRepository(https, properties)).as(name)
-						.isInstanceOf(IllegalArgumentException.class));
+		cases.forEach((name, properties) -> assertThatExceptionOfType(
+				IllegalArgumentException.class).as(name)
+						.isThrownBy(() -> factory.createRepository(https,
+								properties)));
 	}
 }
