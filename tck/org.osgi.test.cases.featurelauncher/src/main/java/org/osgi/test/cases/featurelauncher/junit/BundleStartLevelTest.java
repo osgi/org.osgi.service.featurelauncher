@@ -240,19 +240,19 @@ public class BundleStartLevelTest {
 		}
 
 		@Test
-		void bundleStartLevels_noExtension_usesInitialBundleStartLevel() {
-			// 160.4.5: With no start level metadata or extension a bundle
-			// has the initial bundle start level of the framework
-			int initial = ctx.getBundle(0)
+		void bundleStartLevels_noExtension_usesFrameworkLevel() {
+			// 160.5: With no start level metadata or extension a bundle is
+			// given the current start level of the framework, or 1 if that is 0
+			int current = ctx.getBundle(0)
 					.adapt(FrameworkStartLevel.class)
-					.getInitialBundleStartLevel();
+					.getStartLevel();
 			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:initial-sl:1.0", TckTestHelper.TB1_COORDS);
+					"test:no-sl:1.0", TckTestHelper.TB1_COORDS);
 			InstalledFeature installed = runtime.install(feature)
 					.addRepository("test", testRepo)
 					.complete();
 			assertThat(installed.getInstalledBundles().get(0).getStartLevel())
-					.isEqualTo(initial);
+					.isEqualTo(Math.max(current, 1));
 		}
 	}
 
