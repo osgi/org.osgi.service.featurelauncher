@@ -36,7 +36,6 @@ import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -162,7 +161,6 @@ public class ArtifactRepositoryFactoryApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not support the trust store properties")
 	@DisplayName("160.2.1.3: an https URI gives the artifacts of a remote repository, with a trust store that is a file")
 	void httpsRepositoryGivesArtifacts() throws Exception {
 		Path repository = Files.createDirectories(root.resolve("repo"));
@@ -190,7 +188,6 @@ public class ArtifactRepositoryFactoryApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not support the trust store properties")
 	@DisplayName("160.2.1.3: an https URI gives the artifacts of a remote repository, with a trust store that is a data URI")
 	void httpsRepositoryWithADataUriTrustStore() throws Exception {
 		Path repository = Files.createDirectories(root.resolve("repo"));
