@@ -30,7 +30,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
+import org.osgi.framework.BundleContext;
+import org.osgi.framework.startlevel.FrameworkStartLevel;
 import org.osgi.service.feature.BuilderFactory;
 import org.osgi.service.feature.Feature;
 import org.osgi.service.feature.FeatureBuilder;
@@ -39,6 +43,7 @@ import org.osgi.service.feature.FeatureConfiguration;
 import org.osgi.service.feature.FeatureConfigurationBuilder;
 import org.osgi.service.feature.FeatureExtension;
 import org.osgi.service.feature.FeatureService;
+import org.osgi.service.featurelauncher.FeatureLauncherConstants;
 import org.osgi.service.featurelauncher.repository.ArtifactRepository;
 import org.osgi.service.featurelauncher.repository.ArtifactRepositoryFactory;
 import org.osgi.service.featurelauncher.runtime.FeatureRuntime;
@@ -54,12 +59,14 @@ final class TckTestHelper {
 	static final String	TB1_VERSION		= "1.0.0";
 	static final String	TB1_COORDS		= TB1_GROUP + ":" + TB1_ARTIFACT + ":"
 			+ TB1_VERSION;
+	static final String	TB1_SYMBOLIC_NAME	= TB1_GROUP + "." + TB1_ARTIFACT;
 
 	static final String	TB2_GROUP		= "org.osgi.test.cases.featurelauncher";
 	static final String	TB2_ARTIFACT	= "tb2";
 	static final String	TB2_VERSION		= "1.0.0";
 	static final String	TB2_COORDS		= TB2_GROUP + ":" + TB2_ARTIFACT + ":"
 			+ TB2_VERSION;
+	static final String	TB2_SYMBOLIC_NAME	= TB2_GROUP + "." + TB2_ARTIFACT;
 
 	static final String	TB3_GROUP		= "org.osgi.test.cases.featurelauncher";
 	static final String	TB3_ARTIFACT	= "tb3";
@@ -73,6 +80,14 @@ final class TckTestHelper {
 	static final String	TB4_VERSION		= "1.0.0";
 	static final String	TB4_COORDS		= TB4_GROUP + ":" + TB4_ARTIFACT + ":"
 			+ TB4_VERSION;
+
+	// tb5 cannot resolve: it requires a capability that nothing provides.
+	static final String	TB5_GROUP		= "org.osgi.test.cases.featurelauncher";
+	static final String	TB5_ARTIFACT	= "tb5";
+	static final String	TB5_VERSION		= "1.0.0";
+	static final String	TB5_COORDS		= TB5_GROUP + ":" + TB5_ARTIFACT + ":"
+			+ TB5_VERSION;
+	static final String	TB5_SYMBOLIC_NAME	= TB5_GROUP + "." + TB5_ARTIFACT;
 
 	// tbm is staged at two versions sharing one symbolic name, for bundle-merge
 	// tests. The embedded jars are tbmv1.jar (1.0.0) and tbmv2.jar (1.1.0).
@@ -210,6 +225,63 @@ final class TckTestHelper {
 	}
 
 	/**
+	 * Creates a Feature with a single bundle that has the given start level
+	 * metadata.
+	 */
+	static Feature createFeatureWithBundleStartLevel(FeatureService fs,
+			String featureCoords, String bundleCoords, int startLevel) {
+		BuilderFactory bf = fs.getBuilderFactory();
+		FeatureBundle bundle = bf
+				.newBundleBuilder(fs.getIDfromMavenCoordinates(bundleCoords))
+				.addMetadata(
+						FeatureLauncherConstants.BUNDLE_START_LEVEL_METADATA,
+						startLevel)
+				.build();
+		return bf.newFeatureBuilder(fs.getIDfromMavenCoordinates(featureCoords))
+				.setComplete(true)
+				.addBundles(bundle)
+				.build();
+	}
+
+	/**
+	 * Creates a Feature with a single bundle and the bundle-start-levels
+	 * extension, with the given properties of its JSON object.
+	 */
+	static Feature createFeatureWithStartLevels(FeatureService fs,
+			String featureCoords, String bundleCoords, String properties) {
+		BuilderFactory bf = fs.getBuilderFactory();
+		FeatureBundle bundle = bf
+				.newBundleBuilder(fs.getIDfromMavenCoordinates(bundleCoords))
+				.build();
+		FeatureExtension extension = bf
+				.newExtensionBuilder(FeatureLauncherConstants.BUNDLE_START_LEVELS,
+						FeatureExtension.Type.JSON,
+						FeatureExtension.Kind.OPTIONAL)
+				.setJSON("{\"version\":\"1.0.0\"," + properties + "}")
+				.build();
+		return bf.newFeatureBuilder(fs.getIDfromMavenCoordinates(featureCoords))
+				.setComplete(true)
+				.addBundles(bundle)
+				.addExtensions(extension)
+				.build();
+	}
+
+	/**
+	 * Sets the start level of the framework and waits until it is reached.
+	 */
+	static void setFrameworkStartLevel(BundleContext ctx, int level)
+			throws InterruptedException {
+		FrameworkStartLevel fsl = ctx.getBundle(0)
+				.adapt(FrameworkStartLevel.class);
+		CountDownLatch changed = new CountDownLatch(1);
+		fsl.setStartLevel(level, event -> changed.countDown());
+		if (!changed.await(30, TimeUnit.SECONDS)) {
+			throw new IllegalStateException(
+					"The framework start level did not change to " + level);
+		}
+	}
+
+	/**
 	 * Creates a Feature with variables.
 	 */
 	static Feature createFeatureWithVariables(FeatureService fs,
@@ -237,6 +309,8 @@ final class TckTestHelper {
 				TB3_VERSION);
 		copyBundleToMavenLayout(repoDir, "/tb4.jar", TB4_GROUP, TB4_ARTIFACT,
 				TB4_VERSION);
+		copyBundleToMavenLayout(repoDir, "/tb5.jar", TB5_GROUP, TB5_ARTIFACT,
+				TB5_VERSION);
 		copyBundleToMavenLayout(repoDir, "/tbmv1.jar", TBM_GROUP, TBM_ARTIFACT,
 				TBM_V1);
 		copyBundleToMavenLayout(repoDir, "/tbmv2.jar", TBM_GROUP, TBM_ARTIFACT,
