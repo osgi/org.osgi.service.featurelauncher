@@ -173,7 +173,12 @@ public class ArtifactRepositoryFactoryTest {
 			// supported
 			URI fileUri = tempDir.toUri();
 			Map<String,Object> props = new HashMap<>();
-			props.put(propertyKey, "test-value");
+			// The snapshot and release properties are Booleans (160.2.1.3)
+			boolean bool = propertyKey.equals(
+					ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_SNAPSHOTS_ENABLED)
+					|| propertyKey.equals(
+							ArtifactRepositoryConstants.ARTIFACT_REPOSITORY_RELEASES_ENABLED);
+			props.put(propertyKey, bool ? "true" : "test-value");
 			// Should not throw - standard properties must be accepted
 			ArtifactRepository repo = factory.createRepository(fileUri, props);
 			assertThat(repo).isNotNull();
