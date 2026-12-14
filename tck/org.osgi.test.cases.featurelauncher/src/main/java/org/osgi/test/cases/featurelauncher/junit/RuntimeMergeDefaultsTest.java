@@ -26,7 +26,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
@@ -78,14 +77,12 @@ public class RuntimeMergeDefaultsTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation installs both versions when no bundle merge is set")
 	void noBundleMergeSet_preferExistingBundlesApplies() {
 		installOverlappingFeatures(false, new AtomicBoolean());
 		assertExistingBundleKept();
 	}
 
 	@Test
-	@Disabled("The reference implementation rejects a null bundle merge")
 	void nullBundleMerge_restoresTheDefault() {
 		AtomicBoolean customInvoked = new AtomicBoolean(false);
 		installOverlappingFeatures(true, customInvoked);

@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
+import org.osgi.framework.BundleException;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.BundleEvent;
 import org.osgi.framework.SynchronousBundleListener;
@@ -368,7 +369,6 @@ public class RuntimeInstallTest {
 		}
 
 		@Test
-		@Disabled("The reference Feature Runtime does not lower the start level of a bundle that is already installed")
 		void install_duplicateInFramework_lowerStartLevel() {
 			// 160.5: The start level of a bundle that is already installed
 			// is updated only if the new one is lower, in either order
@@ -490,7 +490,6 @@ public class RuntimeInstallTest {
 	class FeatureStart {
 
 		@Test
-		@Disabled("The reference Feature Runtime starts the bundles in the order of the Feature, not by start level")
 		void install_bundlesStartedAscendingStartLevel() throws Exception {
 			// 160.5: Bundles are started in ascending start level order, so
 			// the bundle that is declared second but has the lower start
@@ -574,7 +573,6 @@ public class RuntimeInstallTest {
 		}
 
 		@Test
-		@Disabled("The reference Feature Runtime does not raise the framework start level to the minimumStartLevel")
 		void install_minimumStartLevel_frameworkLevelSet() throws Exception {
 			// 160.5: If the minimumStartLevel is higher than the framework
 			// start level then the framework start level is raised to it
@@ -778,6 +776,85 @@ public class RuntimeInstallTest {
 							})
 							.complete()).isInstanceOf(
 									FeatureRuntimeException.class);
+		}
+
+		@Test
+		void install_bundleException_causeIsTheBundleException() {
+			// 160.2 Reporting errors: the underlying exception is the cause
+			ArtifactRepository badRepo = id -> new ByteArrayInputStream(
+					"not-a-valid-bundle".getBytes());
+
+			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
+					"test:bad-bundle-cause:1.0.0", TckTestHelper.TB1_COORDS);
+
+			assertThatThrownBy(() -> runtime.install(feature)
+					.addRepository("test", badRepo)
+					.useDefaultRepositories(false)
+					.complete())
+							.isInstanceOf(FeatureRuntimeException.class)
+							.hasCauseInstanceOf(BundleException.class);
+		}
+
+		@Test
+		void install_mergeException_causeIsTheException() {
+			// 160.2 Reporting errors: the exception thrown by a merge
+			// strategy is the cause
+			Feature feature1 = TckTestHelper.createFeatureWithBundles(fs,
+					"test:merge-cause-a:1.0.0", TckTestHelper.TBM_V2_COORDS);
+
+			runtime.install(feature1)
+					.addRepository("test", testRepo)
+					.complete();
+
+			Feature feature2 = TckTestHelper.createFeatureWithBundles(fs,
+					"test:merge-cause-b:1.0.0", TckTestHelper.TBM_V1_COORDS);
+			RuntimeException failure = new RuntimeException(
+					"Merge strategy failure");
+
+			assertThatThrownBy(
+					() -> runtime.install(feature2)
+							.addRepository("test", testRepo)
+							.withBundleMerge((operation, feature, toMerge,
+									installedBundles,
+									existingFeatureBundles) -> {
+								throw failure;
+							})
+							.complete())
+									.isInstanceOf(
+											FeatureRuntimeException.class)
+									.hasCause(failure);
+		}
+
+		@Test
+		@Disabled("The reference implementation throws the FeatureRuntimeException of a bundle merge as it is")
+		void install_mergeThrowsFeatureRuntimeException_isTheCauseAndNotThrown() {
+			// 160.2 Reporting errors: the exception of a merge strategy is
+			// always the cause, even if it is a FeatureRuntimeException
+			Feature feature1 = TckTestHelper.createFeatureWithBundles(fs,
+					"test:merge-wrap-a:1.0.0", TckTestHelper.TBM_V2_COORDS);
+
+			runtime.install(feature1)
+					.addRepository("test", testRepo)
+					.complete();
+
+			Feature feature2 = TckTestHelper.createFeatureWithBundles(fs,
+					"test:merge-wrap-b:1.0.0", TckTestHelper.TBM_V1_COORDS);
+			FeatureRuntimeException failure = new FeatureRuntimeException(
+					"Merge strategy failure");
+
+			assertThatThrownBy(
+					() -> runtime.install(feature2)
+							.addRepository("test", testRepo)
+							.withBundleMerge((operation, feature, toMerge,
+									installedBundles,
+									existingFeatureBundles) -> {
+								throw failure;
+							})
+							.complete())
+									.isInstanceOf(
+											FeatureRuntimeException.class)
+									.isNotSameAs(failure)
+									.hasCause(failure);
 		}
 
 		private long[] getBundleIds() {

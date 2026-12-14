@@ -29,7 +29,6 @@ import org.osgi.framework.startlevel.FrameworkStartLevel;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.service.feature.BuilderFactory;
@@ -138,7 +137,6 @@ public class BundleStartLevelTest {
 	class ExtensionStartLevel {
 
 		@Test
-		@Disabled("The reference Feature Runtime does not apply the defaultStartLevel of the extension")
 		void bundleStartLevels_defaultStartLevel_applied() {
 			// 160.3: defaultStartLevel of the bundle-start-levels extension
 			// is the start level of a bundle that has no metadata
@@ -222,7 +220,6 @@ public class BundleStartLevelTest {
 		}
 
 		@Test
-		@Disabled("The reference Feature Runtime does not apply the defaultStartLevel of the extension")
 		void bundleStartLevels_defaultNotPresent_usesFrameworkLevel() {
 			// 160.3: If the extension has no defaultStartLevel the current
 			// framework start level is used, or 1 if that is 0
@@ -239,7 +236,6 @@ public class BundleStartLevelTest {
 					.isEqualTo(Math.max(current, 1));
 		}
 
-		@Disabled("The reference Feature Runtime gives the initial bundle start level of the launcher")
 		@Test
 		void bundleStartLevels_noExtension_usesFrameworkLevel() {
 			// 160.5: With no start level metadata or extension a bundle is
