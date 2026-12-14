@@ -40,7 +40,6 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
@@ -368,7 +367,6 @@ public class RuntimeInstallTest {
 		}
 
 		@Test
-		@Disabled("The reference Feature Runtime does not lower the start level of a bundle that is already installed")
 		void install_duplicateInFramework_lowerStartLevel() {
 			// 160.5: The start level of a bundle that is already installed
 			// is updated only if the new one is lower, in either order
@@ -490,7 +488,6 @@ public class RuntimeInstallTest {
 	class FeatureStart {
 
 		@Test
-		@Disabled("The reference Feature Runtime starts the bundles in the order of the Feature, not by start level")
 		void install_bundlesStartedAscendingStartLevel() throws Exception {
 			// 160.5: Bundles are started in ascending start level order, so
 			// the bundle that is declared second but has the lower start
@@ -574,7 +571,6 @@ public class RuntimeInstallTest {
 		}
 
 		@Test
-		@Disabled("The reference Feature Runtime does not raise the framework start level to the minimumStartLevel")
 		void install_minimumStartLevel_frameworkLevelSet() throws Exception {
 			// 160.5: If the minimumStartLevel is higher than the framework
 			// start level then the framework start level is raised to it
