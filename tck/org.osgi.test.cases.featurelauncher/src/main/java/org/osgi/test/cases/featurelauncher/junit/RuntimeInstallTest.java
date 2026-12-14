@@ -40,6 +40,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
@@ -821,6 +822,38 @@ public class RuntimeInstallTest {
 							.complete())
 									.isInstanceOf(
 											FeatureRuntimeException.class)
+									.hasCause(failure);
+		}
+
+		@Test
+		@Disabled("The reference implementation throws the FeatureRuntimeException of a bundle merge as it is")
+		void install_mergeThrowsFeatureRuntimeException_isTheCauseAndNotThrown() {
+			// 160.2 Reporting errors: the exception of a merge strategy is
+			// always the cause, even if it is a FeatureRuntimeException
+			Feature feature1 = TckTestHelper.createFeatureWithBundles(fs,
+					"test:merge-wrap-a:1.0.0", TckTestHelper.TBM_V2_COORDS);
+
+			runtime.install(feature1)
+					.addRepository("test", testRepo)
+					.complete();
+
+			Feature feature2 = TckTestHelper.createFeatureWithBundles(fs,
+					"test:merge-wrap-b:1.0.0", TckTestHelper.TBM_V1_COORDS);
+			FeatureRuntimeException failure = new FeatureRuntimeException(
+					"Merge strategy failure");
+
+			assertThatThrownBy(
+					() -> runtime.install(feature2)
+							.addRepository("test", testRepo)
+							.withBundleMerge((operation, feature, toMerge,
+									installedBundles,
+									existingFeatureBundles) -> {
+								throw failure;
+							})
+							.complete())
+									.isInstanceOf(
+											FeatureRuntimeException.class)
+									.isNotSameAs(failure)
 									.hasCause(failure);
 		}
 
