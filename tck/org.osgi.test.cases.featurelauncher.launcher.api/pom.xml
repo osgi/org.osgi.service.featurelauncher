@@ -40,6 +40,8 @@
 		<featurelauncher.featureservice.artifactId>base</featurelauncher.featureservice.artifactId>
 		<featurelauncher.featureservice.version>1.0.0-SNAPSHOT</featurelauncher.featureservice.version>
 		<featurelauncher.featureservice.classifier></featurelauncher.featureservice.classifier>
+		<!-- The classes that name the jars of the Runtime, one from each, in the order in which they start. Empty means no Runtime -->
+		<featurelauncher.runtime.classes>org.apache.aries.spifly.dynamic.DynamicWeavingActivator,org.apache.felix.cm.impl.ConfigurationManager,org.apache.felix.scr.impl.Activator,org.slf4j.LoggerFactory,org.slf4j.simple.SimpleLogger,org.osgi.service.component.ComponentContext,org.osgi.service.feature.Feature,org.osgi.util.function.Function,org.osgi.util.promise.Promise,org.osgi.service.featurelauncher.FeatureLauncher,com.grack.nanojson.JsonParser,org.glassfish.json.JsonProviderImpl,org.eclipse.osgi.technology.featurelauncher.featureservice.Activator,org.eclipse.osgi.technology.featurelauncher.repository.spi.Repository,org.eclipse.osgi.technology.featurelauncher.repository.common.osgi.ArtifactRepositoryAdapter,org.eclipse.osgi.technology.featurelauncher.repository.artifact.maven.MavenArtifactRepositoryFactory,org.eclipse.osgi.technology.featurelauncher.impl.runtime.FeatureRuntimeImpl</featurelauncher.runtime.classes>
 	</properties>
 
 	<dependencies>
@@ -118,6 +120,91 @@
 			<version>${org.apache.felix.framework.version}</version>
 			<scope>test</scope>
 		</dependency>
+		<!--
+			The Feature Runtime of the implementation and the bundles that it needs,
+			which the Runtime tests install in the launched framework. The classes
+			of the system property featurelauncher.tck.runtime.classes name
+			the jars. An implementation without a Runtime does not set it.
+		-->
+		<dependency>
+			<groupId>org.eclipse.osgi-technology.featurelauncher</groupId>
+			<artifactId>runtime</artifactId>
+			<version>${runtime.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.osgi-technology.featurelauncher.repository</groupId>
+			<artifactId>common.osgi</artifactId>
+			<version>${common.osgi.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.osgi-technology.featurelauncher.repository</groupId>
+			<artifactId>spi</artifactId>
+			<version>${spi.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.osgi-technology.featurelauncher.featureservice</groupId>
+			<artifactId>featureservice</artifactId>
+			<version>${featureservice.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.grack</groupId>
+			<artifactId>nanojson</artifactId>
+			<version>${nanojson.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.felix</groupId>
+			<artifactId>org.apache.felix.scr</artifactId>
+			<version>${org.apache.felix.scr.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.osgi</groupId>
+			<artifactId>org.osgi.service.component</artifactId>
+			<version>${org.osgi.service.component.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.osgi</groupId>
+			<artifactId>org.osgi.service.feature</artifactId>
+			<version>${org.osgi.service.feature.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.osgi</groupId>
+			<artifactId>org.osgi.util.function</artifactId>
+			<version>${org.osgi.util.function.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.osgi</groupId>
+			<artifactId>org.osgi.util.promise</artifactId>
+			<version>${org.osgi.util.promise.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- The ServiceLoader mediator that the Runtime and its repository need -->
+		<dependency>
+			<groupId>org.apache.aries.spifly</groupId>
+			<artifactId>org.apache.aries.spifly.dynamic.framework.extension</artifactId>
+			<version>${org.apache.aries.spifly.dynamic.framework.extension.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-api</artifactId>
+			<version>${slf4j.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-simple</artifactId>
+			<version>${slf4j.version}</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -126,6 +213,9 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
+					<systemPropertyVariables>
+						<featurelauncher.tck.runtime.classes>${featurelauncher.runtime.classes}</featurelauncher.tck.runtime.classes>
+					</systemPropertyVariables>
 					<!-- Report the display names, which carry the specification section numbers -->
 					<statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
 						<usePhrasedTestSuiteClassName>true</usePhrasedTestSuiteClassName>

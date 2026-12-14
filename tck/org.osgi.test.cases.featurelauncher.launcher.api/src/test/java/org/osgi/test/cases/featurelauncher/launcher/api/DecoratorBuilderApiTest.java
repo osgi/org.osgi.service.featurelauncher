@@ -388,7 +388,6 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher gives the original Feature, not the result of the previous decorator or handler, to the next one, so the result depends on the order of the extensions")
 	@DisplayName("160.3.4.1: the builder of an extension handler also builds the Feature that is launched")
 	void extensionHandlerBuilderIsUsed() throws Exception {
 		String json = json(Collections.emptyMap(), Collections.emptyMap(),
