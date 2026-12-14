@@ -33,8 +33,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.osgi.framework.ServiceReference;
 import org.osgi.framework.launch.Framework;
+import org.osgi.util.tracker.ServiceTracker;
 
 /**
  * Tests a Feature Runtime of the same implementation as the launcher, in the
@@ -50,8 +50,12 @@ public class RuntimeApiTest extends LauncherApiSupport {
 	static final String	RUNTIME_CLASSES	= "featurelauncher.tck.runtime.classes";
 	private static final String	FEATURE_RUNTIME	= "org.osgi.service.featurelauncher.runtime.FeatureRuntime";
 
-	/** The jars of the Runtime, as the bundles tck:rt0:1.0.0, tck:rt1:1.0.0 ... */
-	private String runtimeBundles(Path repository) throws Exception {
+	/**
+	 * The jars of the Runtime, as the bundles tck:rt0:1.0.0, tck:rt1:1.0.0 ...
+	 *
+	 * @return the JSON of the bundles of the Feature that are the Runtime
+	 */
+	private List<String> runtimeBundles(Path repository) throws Exception {
 		String classes = System.getProperty(RUNTIME_CLASSES, "");
 		assumeTrue(!classes.isBlank(),
 				"No Feature Runtime is given in " + RUNTIME_CLASSES);
@@ -64,7 +68,7 @@ public class RuntimeApiTest extends LauncherApiSupport {
 			ids.add("{\"id\":\"tck:rt" + i + ":1.0.0\"}");
 			i++;
 		}
-		return "[" + String.join(",", ids) + "]";
+		return ids;
 	}
 
 	private static Path jarOf(String className)
@@ -77,22 +81,25 @@ public class RuntimeApiTest extends LauncherApiSupport {
 	private static List<?> installedFeatures(Framework framework)
 			throws Exception {
 		// The Runtime is a service of a component, which is activated
-		// asynchronously after the launch returns
-		ServiceReference<?>[] references = null;
-		for (int i = 0; i < 100 && references == null; i++) {
-			references = framework.getBundleContext()
-					.getAllServiceReferences(FEATURE_RUNTIME, null);
-			if (references == null) {
-				Thread.sleep(100);
-			}
+		// asynchronously after the launch returns. A tracker of all services
+		// is used as the test does not share the API classes of the framework
+		ServiceTracker<Object,Object> tracker = new ServiceTracker<>(
+				framework.getBundleContext(),
+				framework.getBundleContext().createFilter(
+						"(objectClass=" + FEATURE_RUNTIME + ")"),
+				null);
+		tracker.open(true);
+		try {
+			Object runtime = tracker.waitForService(10000);
+			assertThat(runtime).as("a Feature Runtime is registered")
+					.isNotNull();
+			Method installed = runtime.getClass()
+					.getMethod("getInstalledFeatures");
+			installed.setAccessible(true);
+			return (List<?>) installed.invoke(runtime);
+		} finally {
+			tracker.close();
 		}
-		assertThat(references).as("a Feature Runtime is registered")
-				.isNotNull().hasSize(1);
-		Object runtime = framework.getBundleContext()
-				.getService(references[0]);
-		Method installed = runtime.getClass().getMethod("getInstalledFeatures");
-		installed.setAccessible(true);
-		return (List<?>) installed.invoke(runtime);
 	}
 
 	private static Object call(Object target, String method) throws Exception {
@@ -106,10 +113,10 @@ public class RuntimeApiTest extends LauncherApiSupport {
 	void launchedFeatureIsInstalled() throws Exception {
 		Path repository = Files.createDirectories(root.resolve("repo"));
 		bundle(repository, "one", "tck.one");
-		String bundles = runtimeBundles(repository);
-		int runtimeBundleCount = bundles.split("\\},\\{").length;
-		bundles = bundles.substring(0, bundles.length() - 1)
-				+ ",{\"id\":\"tck:one:1.0.0\"}]";
+		List<String> runtimeBundles = runtimeBundles(repository);
+		List<String> bundleIds = new ArrayList<>(runtimeBundles);
+		bundleIds.add("{\"id\":\"tck:one:1.0.0\"}");
+		String bundles = "[" + String.join(",", bundleIds) + "]";
 
 		Framework framework = launch(launcher
 				.launch(new StringReader(feature(bundles, Collections.emptyMap(),
@@ -123,6 +130,6 @@ public class RuntimeApiTest extends LauncherApiSupport {
 		assertThat(call(call(launched, "getFeature"), "getID").toString())
 				.isEqualTo("tck:feature:1.0.0");
 		assertThat((List<?>) call(launched, "getInstalledBundles"))
-				.as("the bundles of the Feature").hasSize(runtimeBundleCount + 1);
+				.as("the bundles of the Feature").hasSize(runtimeBundles.size() + 1);
 	}
 }
