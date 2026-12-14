@@ -1785,17 +1785,35 @@ public Stream&lt;BundleMapping&gt; mergeBundle(MergeOperationType operation,
           update the configuration. If the map is <code>null</code> then the configuration must be deleted, 
           and it is no longer an Installed Configuration of any Feature.</para>
 
-          <para>The merge function must be called when a Feature is installed, updated or removed, 
-          for each Feature Configuration of that Feature where another installed Feature defines the 
-          same configuration pid, or an Installed Configuration with that pid exists. When 
-          a Feature is updated the Installed Configuration may have no owners, because the Feature 
-          being updated is not one of them. Otherwise the merge function must not be called: 
-          the properties of a configuration that no other Feature defines are used as they are, and 
-          a configuration which no remaining Feature defines is deleted when the Feature is removed, 
-          unless it is also owned by the <xref
-           linkend="org.osgi.service.featurelauncher.runtime.FeatureRuntimeConstants.EXTERNAL_FEATURE_ID"
-           xrefstyle="hyperlink"/>.</para>
-          
+          <para>The merge function must be called when a Feature is installed, updated or removed,
+          for each Feature Configuration of that Feature where:</para>
+
+          <itemizedlist>
+            <listitem>
+              <para>another installed Feature defines a configuration with the same pid, or</para>
+            </listitem>
+            <listitem>
+              <para>an Installed Configuration with that pid exists. This includes the configuration that
+              the Feature itself created when it is updated, so a Feature that is the only one to define
+              a configuration is still merged when it is updated. The Installed Configuration then has no
+              owning Features, because the Feature being updated is not one of them.</para>
+            </listitem>
+          </itemizedlist>
+
+          <para>Otherwise the merge function must not be called:</para>
+
+          <itemizedlist>
+            <listitem>
+              <para>the properties of a configuration that no other Feature defines are used as they are, and</para>
+            </listitem>
+            <listitem>
+              <para>a configuration which no remaining Feature defines is deleted when the Feature is removed,
+              unless it is also owned by the <xref
+               linkend="org.osgi.service.featurelauncher.runtime.FeatureRuntimeConstants.EXTERNAL_FEATURE_ID"
+               xrefstyle="hyperlink"/>.</para>
+            </listitem>
+          </itemizedlist>
+
           <para>A simple example of a merge strategy which combines configurations by overlaying each in turn
           and ignoring <code>null</code> configurations could be implemented as follows:</para>
           
@@ -2080,11 +2098,32 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
            xrefstyle="hyperlink"/> without calling a merge strategy. The Feature Configuration 
           is then owned by the Feature and by the <xref
            linkend="org.osgi.service.featurelauncher.runtime.FeatureRuntimeConstants.EXTERNAL_FEATURE_ID"
-           xrefstyle="hyperlink"/>. In either case a configuration which is marked as <xref
+           xrefstyle="hyperlink"/>. Such a configuration must not be deleted when the Feature is removed.
+           The properties that it has after the last Feature that defines it is removed are not specified:
+           an implementation may leave them as they are, or may restore properties that it saved when
+           the Feature was installed.</para>
+
+          <para>In either case a configuration which is marked as <xref
            linkend="org.osgi.service.cm.Configuration.ConfigurationAttribute.READ_ONLY"
-           xrefstyle="hyperlink"/> must not be changed: the Feature Runtime must log a warning
-           and skip that configuration, which is still owned as described above.
-          </para>
+           xrefstyle="hyperlink"/> must not be changed or deleted. The merge function is called as it
+           would be for any other configuration, as it cannot tell that the configuration is
+           <code>READ_ONLY</code>, and the Feature Runtime then:</para>
+
+          <itemizedlist>
+            <listitem>
+              <para>does nothing if the properties to use are the same as the properties of the configuration,</para>
+            </listitem>
+            <listitem>
+              <para>must log a warning and leave the configuration as it is if the properties to use would
+              change or delete it, and</para>
+            </listitem>
+            <listitem>
+              <para>fails the operation, as described in <xref linkend="service.featurelauncher-errors"
+               xrefstyle="hyperlink"/>, if the merge function throws an exception.</para>
+            </listitem>
+          </itemizedlist>
+
+          <para>The configuration is still owned as described above.</para>
         </section>
         
         <section xml:id="service.featurelauncher-runtime.feature.start">
