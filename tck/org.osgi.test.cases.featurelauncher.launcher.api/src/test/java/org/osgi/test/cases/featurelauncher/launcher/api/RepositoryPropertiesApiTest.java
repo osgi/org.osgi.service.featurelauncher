@@ -377,7 +377,6 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not support the trust store properties")
 	@DisplayName("160.2.1.3: a trust store without a password is used without validating its integrity")
 	void trustStoreWithoutAPassword() throws Exception {
 		TestCertificates certificates = new TestCertificates(
@@ -394,7 +393,6 @@ public class RepositoryPropertiesApiTest {
 	}
 
 	@Test
-	@Disabled("The reference factory does not support the trust store properties")
 	@DisplayName("160.2.1.3: the default KeyStore type of the platform is the format of the trust store if none is set")
 	void trustStoreWithTheDefaultFormat() throws Exception {
 		Assumptions.assumeTrue(

@@ -28,7 +28,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.launch.Framework;
@@ -48,7 +47,6 @@ public class RepositoriesApiTest extends LauncherApiSupport {
 	};
 
 	@Test
-	@Disabled("The reference launcher lets the exception of the repository out")
 	@DisplayName("160.2: a repository that throws is treated as a repository without the artifact")
 	void throwingRepositoryIsSkipped() throws Exception {
 		Framework framework = launch(launcher.launch(new StringReader(json()))
@@ -59,7 +57,6 @@ public class RepositoriesApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher lets the exception of the repository out")
 	@DisplayName("160.2: an artifact that only a repository that throws could have fails the launch with a LaunchException")
 	void throwingRepositoryAloneFailsTheLaunch() {
 		assertThatThrownBy(() -> launcher.launch(new StringReader(json()))
@@ -68,7 +65,6 @@ public class RepositoriesApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher does not use a repository that a decorator adds")
 	@DisplayName("160.3.4.2: a decorator may add a repository that the launch uses")
 	void decoratorAddsARepository() throws Exception {
 		ArtifactRepository added = repositoryWithBundle();

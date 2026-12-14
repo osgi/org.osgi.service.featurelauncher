@@ -193,6 +193,32 @@ public class LauncherCliTest {
 			}
 		}
 
+		@Test
+		@DisplayName("160.3.3: with no minimumStartLevel the framework start level does not change")
+		void frameworkStartLevelIsNotChangedWithoutMinimumStartLevel()
+				throws Exception {
+			// The bundle that stops the framework is last, and is at level 1
+			String bundles = "\"bundleStartLevel\":";
+			FeatureBuilder without = new FeatureBuilder()
+					.bundle("tck.two", bundles + "3")
+					.bundle("tck.one", bundles + "1")
+					.launchProperty(BEGINNING, "\"1\"");
+			FeatureBuilder withDefault = new FeatureBuilder()
+					.bundle("tck.two", bundles + "3")
+					.bundle("tck.one", bundles + "1")
+					.launchProperty(BEGINNING, "\"1\"")
+					.extension("bundle-start-levels",
+							startLevels("\"defaultStartLevel\":1"));
+
+			for (FeatureBuilder feature : Arrays.asList(without, withDefault)) {
+				Result result = launch(feature.json());
+				assertThat(result.exit).as(result.toString()).isZero();
+				// The level 3 bundle only starts if the framework was raised
+				assertThat(result.lines("TCK-START ")).as(result.toString())
+						.containsExactly("tck.one startlevel=1");
+			}
+		}
+
 		/** The <code>bundle-start-levels</code> extension with the given members */
 		private String startLevels(String members) {
 			return "{\"kind\":\"mandatory\",\"type\":\"json\",\"json\":{"
@@ -1183,6 +1209,42 @@ public class LauncherCliTest {
 			assertThat(second.exit).as(second.toString()).isZero();
 			assertThat(second.lines("TCK-START ")).as(second.toString())
 					.containsExactly("tck.one startlevel=3");
+		}
+	}
+
+	@Nested
+	@DisplayName("160.4.3.1 Feature Decoration, extensions without a handler")
+	class ExtensionsWithoutAHandler {
+
+		private String withExtension(String kind) {
+			return oneBundle().extension("tck-unknown-extension",
+					"{\"kind\":\"" + kind
+							+ "\",\"type\":\"json\",\"json\":{}}")
+					.json();
+		}
+
+		@Test
+		@DisplayName("160.4.3.1: a mandatory extension that no handler handles fails the launch")
+		void mandatoryExtensionFailsTheLaunch() throws Exception {
+			assertLaunchFailed(launch(withExtension("mandatory")));
+		}
+
+		@Test
+		@DisplayName("160.4.3.1: an optional extension that no handler handles is ignored")
+		void optionalExtensionIsIgnored() throws Exception {
+			Result result = launch(withExtension("optional"));
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.containsExactly("tck.one startlevel=1");
+		}
+
+		@Test
+		@DisplayName("160.4.3.1: a transient extension that no handler handles is ignored")
+		void transientExtensionIsIgnored() throws Exception {
+			Result result = launch(withExtension("transient"));
+			assertThat(result.exit).as(result.toString()).isZero();
+			assertThat(result.lines("TCK-START ")).as(result.toString())
+					.containsExactly("tck.one startlevel=1");
 		}
 	}
 }
