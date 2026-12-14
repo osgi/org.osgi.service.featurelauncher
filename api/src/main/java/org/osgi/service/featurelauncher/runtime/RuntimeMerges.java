@@ -19,7 +19,6 @@ package org.osgi.service.featurelauncher.runtime;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.ListIterator;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -215,14 +214,10 @@ public final class RuntimeMerges {
 				if (existingFeatureConfigurations.isEmpty()) {
 					return null;
 				}
-				// Find the latest Feature and use those properties
-				ListIterator<FeatureConfigurationDefinition> it = existingFeatureConfigurations
-						.listIterator(existingFeatureConfigurations.size() - 1);
-				while (it.hasPrevious()) {
-					return it.previous().getFeatureConfiguration().getValues();
-				}
-				// Unable to find any FeatureConfiguration so it must be null
-				return null;
+				// Use the properties of the latest remaining Feature
+				return existingFeatureConfigurations
+						.get(existingFeatureConfigurations.size() - 1)
+						.getFeatureConfiguration().getValues();
 			} else {
 				// The new value just replaces what was there before
 				return toMerge.getValues();

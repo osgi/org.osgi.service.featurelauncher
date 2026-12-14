@@ -48,6 +48,11 @@ import org.osgi.service.feature.FeatureConfiguration;
  * representing the installed features participating in the merge. All Feature
  * Configurations will have the same PID.
  * <p>
+ * A merge operation takes place for each {@link FeatureConfiguration} of the
+ * Feature where another installed Feature defines a configuration with the same
+ * PID, or where an {@link InstalledConfiguration} with that PID exists. A
+ * configuration that nothing else defines is not merged.
+ * <p>
  * If an <code>UPDATE</code> or <code>REMOVE</code> operation is underway then
  * the Feature being updated or removed will already have been removed from the
  * Installed Configuration and the list of existing Feature Configuration
@@ -79,9 +84,11 @@ public interface RuntimeConfigurationMerge {
 	 *            as part of previous installations. This will represent a
 	 *            configuration with the same PID as <code>toMerge</code>.
 	 *            <p>
-	 *            Note that this value will be <code>null</code> if the
-	 *            configuration does not exist to differentiate it from an empty
-	 *            configuration dictionary
+	 *            Note that this value will be <code>null</code> if there is no
+	 *            Installed Configuration with this PID, for example because an
+	 *            earlier merge deleted it while another Feature still defines
+	 *            it, to differentiate it from an empty configuration
+	 *            dictionary
 	 * @param existingFeatureConfigurations An immutable list of
 	 *            {@link FeatureConfigurationDefinition}s which are part of this
 	 *            merge operation. The entries are in the same order as the

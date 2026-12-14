@@ -1782,7 +1782,19 @@ public Stream&lt;BundleMapping&gt; mergeBundle(MergeOperationType operation,
           </itemizedlist>
           
           <para>The result of the merge function is a map of configuration properties that must be used to
-          update the configuration. If the map is <code>null</code> then the configuration must be deleted.</para>
+          update the configuration. If the map is <code>null</code> then the configuration must be deleted, 
+          and it is no longer an Installed Configuration of any Feature.</para>
+
+          <para>The merge function must be called when a Feature is installed, updated or removed, 
+          for each Feature Configuration of that Feature where another installed Feature defines the 
+          same configuration pid, or an Installed Configuration with that pid exists. When 
+          a Feature is updated the Installed Configuration may have no owners, because the Feature 
+          being updated is not one of them. Otherwise the merge function must not be called: 
+          the properties of a configuration that no other Feature defines are used as they are, and 
+          a configuration which no remaining Feature defines is deleted when the Feature is removed, 
+          unless it is also owned by the <xref
+           linkend="org.osgi.service.featurelauncher.runtime.FeatureRuntimeConstants.EXTERNAL_FEATURE_ID"
+           xrefstyle="hyperlink"/>.</para>
           
           <para>A simple example of a merge strategy which combines configurations by overlaying each in turn
           and ignoring <code>null</code> configurations could be implemented as follows:</para>
@@ -2049,19 +2061,29 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
           Feature.</para> 
         
           <para>If the same configuration, as identified by its configuration pid, 
-          is defined in one or more existing installed Features then the configuration
-          properties to be used are determined by merging the previous configuration
-          properties with the new properties defined in the Feature, as described in <xref 
+          is defined in one or more existing installed Features, or already exists as an
+          Installed Configuration, then the configuration properties to be used are 
+          determined by the configuration merge strategy, as described in <xref 
            linkend="service.featurelauncher-runtime.merge.strategies.configs"
-           xrefstyle="hyperlink"/>.
-          If at the point where the FeatureRuntime attempts to create or update a
+           xrefstyle="hyperlink"/>. The properties that the strategy returns replace the 
+          properties of the configuration, using <xref 
+           linkend="org.osgi.service.cm.Configuration.updateIfDifferent-Dictionary-"
+           xrefstyle="hyperlink"/>, and the configuration is deleted if the strategy returns 
+          <code>null</code>.</para>
+
+          <para>If at the point where the FeatureRuntime attempts to create or update a
           Feature Configuration there are already configuration properties defined in
-          <code>ConfigurationAdmin</code> then these must be ignored and replaced using
-          <xref linkend="org.osgi.service.cm.Configuration.updateIfDifferent-Dictionary-"
-           xrefstyle="hyperlink"/> unless the <code>Configuration</code> is marked as <xref
+          <code>ConfigurationAdmin</code>, and the configuration is neither defined by an 
+          installed Feature nor an Installed Configuration, then these must be ignored and 
+          replaced using <xref 
+           linkend="org.osgi.service.cm.Configuration.updateIfDifferent-Dictionary-"
+           xrefstyle="hyperlink"/> without calling a merge strategy. The Feature Configuration 
+          is then owned by the Feature and by the <xref
+           linkend="org.osgi.service.featurelauncher.runtime.FeatureRuntimeConstants.EXTERNAL_FEATURE_ID"
+           xrefstyle="hyperlink"/>. In either case a configuration which is marked as <xref
            linkend="org.osgi.service.cm.Configuration.ConfigurationAttribute.READ_ONLY"
-           xrefstyle="hyperlink"/>. If a <code>READ_ONLY</code> configuration does exist
-           then the Feature Runtime must log a warning and skip that configuration.
+           xrefstyle="hyperlink"/> must not be changed: the Feature Runtime must log a warning
+           and skip that configuration, which is still owned as described above.
           </para>
         </section>
         
