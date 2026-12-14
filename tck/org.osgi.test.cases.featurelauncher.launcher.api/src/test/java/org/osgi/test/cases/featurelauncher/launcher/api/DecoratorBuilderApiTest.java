@@ -388,11 +388,13 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher gives each extension handler the original Feature, so the result depends on the order of the extensions")
 	@DisplayName("160.3.4.1: the builder of an extension handler also builds the Feature that is launched")
 	void extensionHandlerBuilderIsUsed() throws Exception {
-		String json = json(Collections.emptyMap(), Collections.emptyMap(),
-				EXTENSION);
+		// The only extension is the one of the test, so no other handler runs
+		// and the order of the extensions does not matter
+		String json = "{\"id\":\"tck:feature:1.0.0\",\"complete\":true,"
+				+ "\"bundles\":[{\"id\":\"tck:one:1.0.0\"}],\"extensions\":{"
+				+ EXTENSION + "}}";
 		ArtifactRepository second = repositoryWithSecondBundle();
 		FeatureExtensionHandler handler = (feature, extension, repositories,
 				builder, factory) -> builder
@@ -404,6 +406,9 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 						.build();
 
 		Framework framework = launch(builder(json).withRepository(second)
+				.withFrameworkProperties(Collections.singletonMap(
+						"org.osgi.framework.storage",
+						root.resolve("storage-handler").toString()))
 				.withExtensionHandler("tck-extension", handler));
 
 		assertThat(symbolicNames(framework)).contains("tck.two")
