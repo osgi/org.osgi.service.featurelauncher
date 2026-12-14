@@ -425,10 +425,17 @@
       where there is one.</para>
 
       <para>Where an operation continues after a failure, or can fail for more than one
-      reason, the exception that is thrown reports the first failure as its
-      <code>cause</code> and every later failure as a suppressed exception. A failure
-      that occurs while an operation undoes its own work after an earlier failure is a
-      suppressed exception of the exception that reports the earlier failure.</para>
+      reason, the exception that is thrown must report the first failure as its
+      <code>cause</code> and must report every later failure as a suppressed exception. A
+      failure that occurs while an operation undoes its own work after an earlier failure
+      must be a suppressed exception of the exception that reports the earlier failure.</para>
+
+      <para>An exception that is thrown by a <xref
+      linkend="org.osgi.service.featurelauncher.runtime.RuntimeBundleMerge" xrefstyle="hyperlink"/>
+      or a <xref linkend="org.osgi.service.featurelauncher.runtime.RuntimeConfigurationMerge"
+      xrefstyle="hyperlink"/> must always be the <code>cause</code> of the
+      <code>FeatureRuntimeException</code> that is thrown, and must not be thrown as it is,
+      even if it is itself a <code>FeatureRuntimeException</code>.</para>
     </section>
 
     <section xml:id="service.featurelauncher-variable.overrides">
