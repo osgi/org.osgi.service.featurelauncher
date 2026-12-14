@@ -423,6 +423,12 @@
       operation to fail, or to be treated as an error, this is the exception that
       must be thrown, with the underlying exception set as its <code>cause</code>
       where there is one.</para>
+
+      <para>Where an operation continues after a failure, or can fail for more than one
+      reason, the exception that is thrown reports the first failure as its
+      <code>cause</code> and every later failure as a suppressed exception. A failure
+      that occurs while an operation undoes its own work after an earlier failure is a
+      suppressed exception of the exception that reports the earlier failure.</para>
     </section>
 
     <section xml:id="service.featurelauncher-variable.overrides">
@@ -2142,8 +2148,9 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
           
           <para>In all cases the first exception must be treated as a failure, with the installation process
           halting immediately. The feature must then be removed from the runtime in a similar manner to
-          calling <code>remove</code> for the feature id. Once the feature removal is complete the failure
-          may be used in creating the <code>FeatureRuntimeException</code> that must be thrown by this method.</para>
+          calling <code>remove</code> for the feature id. Once the feature removal is complete the Feature 
+          Runtime must throw a <code>FeatureRuntimeException</code> that reports the failure, as described 
+          in <xref linkend="service.featurelauncher-errors" xrefstyle="hyperlink"/>.</para>
         </section>
       </section>
       <section>
@@ -2253,8 +2260,8 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
                linkend="service.featurelauncher-runtime.bundle.removal" xrefstyle="hyperlink"/>.
               These exceptions should be logged when they occur, and the Feature Runtime must
               continue despite the errors. Once the feature removal is complete the
-              failures may be used in creating the <code>FeatureRuntimeException</code>
-              that must be thrown by this method.</para>
+              Feature Runtime must throw a <code>FeatureRuntimeException</code> that reports
+              the failures, as described in <xref linkend="service.featurelauncher-errors" xrefstyle="hyperlink"/>.</para>
             </listitem>
             <listitem>
               <para>One or more Installed Configurations are missing from the <xref 
@@ -2267,8 +2274,8 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
                linkend="org.osgi.service.cm.ConfigurationAdmin" xrefstyle="hyperlink"/> service.
               These exceptions should be logged when they occur, and the Feature Runtime must
               continue despite the errors. Once the feature removal is complete the
-              failures may be used in creating the <code>FeatureRuntimeException</code>
-              that must be thrown by this method.</para>
+              Feature Runtime must throw a <code>FeatureRuntimeException</code> that reports
+              the failures, as described in <xref linkend="service.featurelauncher-errors" xrefstyle="hyperlink"/>.</para>
             </listitem>
           </itemizedlist>
         </section>
@@ -2450,8 +2457,8 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
                linkend="service.featurelauncher-runtime.update.removal" xrefstyle="hyperlink"/>.
               These exceptions should be logged when they occur, and the Feature Runtime must
               continue despite the errors. Once the feature removal is complete the
-              failures may be used in creating the <code>FeatureRuntimeException</code>
-              that must be thrown by this method.</para>
+              Feature Runtime must throw a <code>FeatureRuntimeException</code> that reports
+              the failures, as described in <xref linkend="service.featurelauncher-errors" xrefstyle="hyperlink"/>.</para>
             </listitem>
             <listitem>
               <para>One or more Installed Configurations are missing from the <xref 
@@ -2464,8 +2471,8 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
                linkend="org.osgi.service.cm.ConfigurationAdmin" xrefstyle="hyperlink"/> service.
               These exceptions should be logged when they occur, and the Feature Runtime must
               continue despite the errors. Once the feature removal is complete the
-              failures may be used in creating the <code>FeatureRuntimeException</code>
-              that must be thrown by this method.</para>
+              Feature Runtime must throw a <code>FeatureRuntimeException</code> that reports
+              the failures, as described in <xref linkend="service.featurelauncher-errors" xrefstyle="hyperlink"/>.</para>
             </listitem>
           </itemizedlist>
         </section>
