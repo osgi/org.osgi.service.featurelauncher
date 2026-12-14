@@ -43,6 +43,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
+import org.osgi.framework.BundleException;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.BundleEvent;
 import org.osgi.framework.SynchronousBundleListener;
@@ -774,6 +775,53 @@ public class RuntimeInstallTest {
 							})
 							.complete()).isInstanceOf(
 									FeatureRuntimeException.class);
+		}
+
+		@Test
+		void install_bundleException_causeIsTheBundleException() {
+			// 160.2 Reporting errors: the underlying exception is the cause
+			ArtifactRepository badRepo = id -> new ByteArrayInputStream(
+					"not-a-valid-bundle".getBytes());
+
+			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
+					"test:bad-bundle-cause:1.0.0", TckTestHelper.TB1_COORDS);
+
+			assertThatThrownBy(() -> runtime.install(feature)
+					.addRepository("test", badRepo)
+					.useDefaultRepositories(false)
+					.complete())
+							.isInstanceOf(FeatureRuntimeException.class)
+							.hasCauseInstanceOf(BundleException.class);
+		}
+
+		@Test
+		void install_mergeException_causeIsTheException() {
+			// 160.2 Reporting errors: the exception thrown by a merge
+			// strategy is the cause
+			Feature feature1 = TckTestHelper.createFeatureWithBundles(fs,
+					"test:merge-cause-a:1.0.0", TckTestHelper.TBM_V2_COORDS);
+
+			runtime.install(feature1)
+					.addRepository("test", testRepo)
+					.complete();
+
+			Feature feature2 = TckTestHelper.createFeatureWithBundles(fs,
+					"test:merge-cause-b:1.0.0", TckTestHelper.TBM_V1_COORDS);
+			RuntimeException failure = new RuntimeException(
+					"Merge strategy failure");
+
+			assertThatThrownBy(
+					() -> runtime.install(feature2)
+							.addRepository("test", testRepo)
+							.withBundleMerge((operation, feature, toMerge,
+									installedBundles,
+									existingFeatureBundles) -> {
+								throw failure;
+							})
+							.complete())
+									.isInstanceOf(
+											FeatureRuntimeException.class)
+									.hasCause(failure);
 		}
 
 		private long[] getBundleIds() {
