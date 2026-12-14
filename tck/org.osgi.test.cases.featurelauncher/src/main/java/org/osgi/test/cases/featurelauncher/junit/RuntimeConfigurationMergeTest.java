@@ -355,4 +355,78 @@ public class RuntimeConfigurationMergeTest {
 		runtime.remove(installed.getFeature().getID());
 		assertThat(properties(PID)).isNotNull();
 	}
+
+	/** Marks the configuration of the pid as read only, or not */
+	private void readOnly(boolean readOnly) throws Exception {
+		ConfigurationAdmin cm = ctx
+				.getService(ctx.getServiceReference(ConfigurationAdmin.class));
+		try {
+			Configuration configuration = cm.getConfiguration(PID, "?");
+			if (readOnly) {
+				configuration.addAttributes(
+						Configuration.ConfigurationAttribute.READ_ONLY);
+			} else {
+				configuration.removeAttributes(
+						Configuration.ConfigurationAttribute.READ_ONLY);
+			}
+		} finally {
+			ctx.ungetService(ctx.getServiceReference(ConfigurationAdmin.class));
+		}
+	}
+
+	@Test
+	@Disabled("The reference implementation never asks a configuration merge strategy")
+	void install_readOnly_strategyAskedAndAChangeIsNotApplied()
+			throws Exception {
+		install(feature("test:merge-strategy-l:1.0", TckTestHelper.TB1_COORDS,
+				"l"), null);
+		readOnly(true);
+		try {
+			install(feature("test:merge-strategy-m:1.0",
+					TckTestHelper.TB2_COORDS, "m"),
+					recording(Collections.singletonMap("key", "merged")));
+
+			assertThat(calls).hasSize(1);
+			assertThat(properties(PID).get("key")).isEqualTo("l");
+		} finally {
+			readOnly(false);
+		}
+	}
+
+	@Test
+	@Disabled("The reference implementation never asks a configuration merge strategy")
+	void install_readOnly_unchangedResultIsAccepted() throws Exception {
+		install(feature("test:merge-strategy-n:1.0", TckTestHelper.TB1_COORDS,
+				"n"), null);
+		readOnly(true);
+		try {
+			install(feature("test:merge-strategy-o:1.0",
+					TckTestHelper.TB2_COORDS, "o"),
+					recording(Collections.singletonMap("key", "n")));
+
+			assertThat(calls).hasSize(1);
+			assertThat(properties(PID).get("key")).isEqualTo("n");
+		} finally {
+			readOnly(false);
+		}
+	}
+
+	@Test
+	@Disabled("The reference implementation never asks a configuration merge strategy")
+	void install_readOnly_strategyThrows_operationFails() throws Exception {
+		install(feature("test:merge-strategy-p:1.0", TckTestHelper.TB1_COORDS,
+				"p"), null);
+		readOnly(true);
+		try {
+			RuntimeException failure = new RuntimeException("merge failed");
+
+			assertThatThrownBy(() -> install(feature("test:merge-strategy-q:1.0",
+					TckTestHelper.TB2_COORDS, "q"), (op, f, t, e, d) -> {
+						throw failure;
+					})).isInstanceOf(FeatureRuntimeException.class)
+							.hasCause(failure);
+		} finally {
+			readOnly(false);
+		}
+	}
 }
