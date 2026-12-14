@@ -388,7 +388,6 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher gives each extension handler the original Feature, so the result depends on the order of the extensions")
 	@DisplayName("160.3.4.1: the builder of an extension handler also builds the Feature that is launched")
 	void extensionHandlerBuilderIsUsed() throws Exception {
 		// The only extension is the one of the test, so no other handler runs

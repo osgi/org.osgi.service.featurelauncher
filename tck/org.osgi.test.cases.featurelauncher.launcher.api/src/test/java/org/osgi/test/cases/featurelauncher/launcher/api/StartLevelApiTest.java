@@ -30,6 +30,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
@@ -201,6 +202,18 @@ public class StartLevelApiTest extends LauncherApiSupport {
 			assertThatThrownBy(() -> launch("[" + bundle("one", null) + "]",
 					startLevels("1.0.0", "\"" + member + "\":\"not-a-number\"")))
 							.as(member).isInstanceOf(LaunchException.class);
+		}
+	}
+
+	@Test
+	@Disabled("The reference launcher throws an IllegalArgumentException for a bundleStartLevel of 0 or below")
+	@DisplayName("160.3.3: a bundleStartLevel that is not a suitable integer fails the launch")
+	void invalidBundleStartLevelFailsTheLaunch() throws Exception {
+		for (String bad : new String[] {"0", "-1", "\"not-a-number\""}) {
+			assertThatThrownBy(() -> launch("[" + bundle("one",
+					"\"bundleStartLevel\":" + bad) + "]"))
+							.as("bundleStartLevel " + bad)
+							.isInstanceOf(LaunchException.class);
 		}
 	}
 
