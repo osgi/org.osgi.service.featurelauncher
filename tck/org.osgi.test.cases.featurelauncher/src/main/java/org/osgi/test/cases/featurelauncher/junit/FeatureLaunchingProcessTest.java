@@ -31,7 +31,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
@@ -158,7 +157,6 @@ public class FeatureLaunchingProcessTest {
 		}
 
 		@Test
-		@Disabled("The reference Feature Runtime does not lower the start level of a bundle that is already installed")
 		void bundles_duplicateBundle_lowerStartLevel() {
 			// 160.4.5: A bundle that is already installed is a success, and
 			// its start level is the lower of the two, in either order
@@ -298,7 +296,6 @@ public class FeatureLaunchingProcessTest {
 		}
 
 		@Test
-		@Disabled("The reference Feature Runtime rejects a mandatory bundle-start-levels extension")
 		void decorationPhase_knownExtension_emptyHandler() {
 			// 160.4.1: The launch-framework, framework-launching-properties
 			// and bundle-start-levels extensions have handlers of their own,
