@@ -19,7 +19,6 @@
 package org.osgi.test.cases.featurelauncher.junit;
 
 import static org.assertj.core.api.Assertions.*;
-import static org.assertj.core.api.Assumptions.assumeThat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.osgi.test.assertj.bundle.BundleAssert.assertThat;
 import static org.osgi.test.cases.featurelauncher.junit.TckTestHelper.mapOf;
@@ -306,6 +305,9 @@ public class RuntimeInstallTest {
 			ID externalId = fs.getIDfromMavenCoordinates(
 					FeatureRuntimeConstants.EXTERNAL_FEATURE_ID);
 			assertThat(owners).contains(externalId);
+			// The ID that the Feature gives the bundle is one of its aliases
+			assertThat(ib.getAliases()).as("aliases of the existing bundle")
+					.contains(tb1Id);
 		}
 
 		@Test
@@ -489,14 +491,15 @@ public class RuntimeInstallTest {
 
 		@Test
 		@Disabled("The reference Feature Runtime starts the bundles in the order of the Feature, not by start level")
-		void install_bundlesStartedAscendingStartLevel() {
+		void install_bundlesStartedAscendingStartLevel() throws Exception {
 			// 160.5: Bundles are started in ascending start level order, so
 			// the bundle that is declared second but has the lower start
 			// level starts first
-			int current = ctx.getBundle(0)
+			int original = ctx.getBundle(0)
 					.adapt(FrameworkStartLevel.class)
 					.getStartLevel();
-			assumeThat(current).as("framework start level").isGreaterThan(1);
+			// The second bundle has the level below, which must be at least 1
+			int current = Math.max(original, 2);
 			BuilderFactory bf = fs.getBuilderFactory();
 			Feature feature = bf
 					.newFeatureBuilder(fs.getIDfromMavenCoordinates(
@@ -531,11 +534,14 @@ public class RuntimeInstallTest {
 			};
 			ctx.addBundleListener(listener);
 			try {
+				TckTestHelper.setFrameworkStartLevel(ctx, current);
 				runtime.install(feature)
 						.addRepository("test", testRepo)
 						.complete();
 			} finally {
 				ctx.removeBundleListener(listener);
+				TckTestHelper.cleanupInstalledFeatures(runtime);
+				TckTestHelper.setFrameworkStartLevel(ctx, original);
 			}
 
 			assertThat(started).containsExactly(
@@ -794,20 +800,25 @@ public class RuntimeInstallTest {
 		void install_bundleAlreadyInFramework_getsExternalFeatureId() {
 			// 160.5: Bundle already in framework (not owned by Feature
 			// Runtime) gets EXTERNAL_FEATURE_ID added to owning features
-			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
-					"test:external-owner:1.0.0", TckTestHelper.TB1_COORDS);
+			ID tb1Id = fs.getIDfromMavenCoordinates(TckTestHelper.TB1_COORDS);
 
 			// Pre-install tb1 manually via BundleContext (test setup only).
-			ID tb1Id = fs.getIDfromMavenCoordinates(TckTestHelper.TB1_COORDS);
+			Bundle external;
 			try (InputStream is = testRepo.getArtifact(tb1Id)) {
 				assertThat(is).as(
 						"tb1 artifact must be available from the test repository")
 						.isNotNull();
-				ctx.installBundle("pre-installed-external-tb1", is);
+				external = ctx.installBundle("pre-installed-external-tb1", is);
 			} catch (Exception e) {
 				throw new AssertionError(
 						"test setup: could not pre-install tb1", e);
 			}
+			int existingLevel = external.adapt(BundleStartLevel.class)
+					.getStartLevel();
+			// The Feature asks for a higher level, so the bundle keeps its own
+			Feature feature = TckTestHelper.createFeatureWithBundleStartLevel(
+					fs, "test:external-owner:1.0.0", TckTestHelper.TB1_COORDS,
+					existingLevel + 3);
 
 			// Behaviour under test (unguarded so real failures surface).
 			InstalledFeature installed = runtime.install(feature)
@@ -832,6 +843,25 @@ public class RuntimeInstallTest {
 					.as("Pre-existing bundle should have "
 							+ "EXTERNAL_FEATURE_ID in owners")
 					.contains(externalId);
+			assertThat(tb1Bundle.getAliases()).as("aliases of the existing bundle")
+					.contains(tb1Id);
+			assertThat(tb1Bundle.getStartLevel())
+					.as("a higher start level does not change the bundle")
+					.isEqualTo(existingLevel);
+			assertThat(external.adapt(BundleStartLevel.class).getStartLevel())
+					.isEqualTo(existingLevel);
+
+			// The bundle was not installed by the Runtime, so a removal of
+			// the Feature leaves it installed
+			runtime.remove(feature.getID());
+			assertThat(external.getState()).as("bundle after the removal")
+					.isNotEqualTo(Bundle.UNINSTALLED);
+			assertThat(ctx.getBundle(external.getBundleId())).isNotNull();
+			try {
+				external.uninstall();
+			} catch (Exception e) {
+				// cleaned up by the framework of the next test otherwise
+			}
 		}
 	}
 }

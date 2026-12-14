@@ -408,8 +408,8 @@ public class FeatureLaunchingProcessTest {
 
 		@Test
 		void failure_exceptionSetAsCause() {
-			// 160.4.7: The exception that caused the failure is set as the
-			// cause, here the BundleException of the activator
+			// Reporting errors: the exception that caused the failure is set as
+			// the cause, here the BundleException of the activator
 			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
 					"test:cause:1.0", TckTestHelper.TB4_COORDS);
 			assertThatThrownBy(() -> runtime.install(feature)
