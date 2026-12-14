@@ -1800,6 +1800,11 @@ public Stream&lt;BundleMapping&gt; mergeBundle(MergeOperationType operation,
             </listitem>
           </itemizedlist>
 
+          <para>When a Feature is removed the merge function must only be called if another installed
+          Feature that remains defines the pid. An Installed Configuration that is owned only by the <xref
+           linkend="org.osgi.service.featurelauncher.runtime.FeatureRuntimeConstants.EXTERNAL_FEATURE_ID"
+           xrefstyle="hyperlink"/> does not cause a call, so that a merge strategy cannot delete it.</para>
+
           <para>Otherwise the merge function must not be called:</para>
 
           <itemizedlist>
