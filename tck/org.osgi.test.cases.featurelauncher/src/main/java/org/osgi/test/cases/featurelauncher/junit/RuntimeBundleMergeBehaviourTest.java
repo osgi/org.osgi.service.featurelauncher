@@ -19,12 +19,15 @@
 package org.osgi.test.cases.featurelauncher.junit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
@@ -35,6 +38,9 @@ import org.osgi.service.feature.ID;
 import org.osgi.service.featurelauncher.repository.ArtifactRepository;
 import org.osgi.service.featurelauncher.repository.ArtifactRepositoryFactory;
 import org.osgi.service.featurelauncher.runtime.FeatureRuntime;
+import org.osgi.service.featurelauncher.runtime.FeatureRuntimeException;
+import org.osgi.service.featurelauncher.runtime.InstalledBundle;
+import org.osgi.service.featurelauncher.runtime.MergeOperationType;
 import org.osgi.service.featurelauncher.runtime.RuntimeMerges;
 import org.osgi.test.assertj.bundle.BundleAssert;
 import org.osgi.test.common.annotation.InjectBundleContext;
@@ -122,6 +128,106 @@ public class RuntimeBundleMergeBehaviourTest {
 		assertThat(owners)
 				.as("the retained bundle must be owned by both merging features")
 				.contains(featureA.getID(), featureB.getID());
+	}
+
+	// Section 160.5 (The Feature Update Process): the bundles of the Feature
+	// being replaced are still available while the new bundles are installed,
+	// so they take part in the merge, also when the new Feature has the same
+	// id. The reference implementation removes the old Feature first in that
+	// case (eclipse-osgi-technology/feature-launcher#105).
+
+	@Disabled("eclipse-osgi-technology/feature-launcher#105")
+	@Test
+	void sameIdUpdate_callsTheMergeWithTheReplacedBundle() {
+		Feature original = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-same:1.0", TckTestHelper.TBM_V1_COORDS);
+		runtime.install(original)
+				.addRepository("test", testRepo)
+				.complete();
+		Bundle replaced = findBundle(TckTestHelper.TBM_SYMBOLIC_NAME);
+
+		Feature replacement = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-same:1.0", TckTestHelper.TBM_V2_COORDS);
+		List<MergeOperationType> operations = new ArrayList<>();
+		List<Bundle> installed = new ArrayList<>();
+		runtime.update(original.getID(), replacement)
+				.addRepository("test", testRepo)
+				.withBundleMerge((operation, feature, toMerge,
+						installedBundles, existingFeatureBundles) -> {
+					operations.add(operation);
+					installedBundles.stream()
+							.map(InstalledBundle::getBundle)
+							.forEach(installed::add);
+					return RuntimeMerges.preferExistingBundles().mergeBundle(
+							operation, feature, toMerge, installedBundles,
+							existingFeatureBundles);
+				})
+				.complete();
+
+		assertThat(operations)
+				.as("the merge must be called once, as an update")
+				.containsExactly(MergeOperationType.UPDATE);
+		assertThat(installed)
+				.as("the bundle being replaced must be among the installed bundles")
+				.contains(replaced);
+	}
+
+	@Disabled("eclipse-osgi-technology/feature-launcher#105")
+	@Test
+	void sameIdUpdate_mergeCanKeepTheReplacedBundle() {
+		Feature original = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-keep:1.0", TckTestHelper.TBM_V2_COORDS);
+		runtime.install(original)
+				.addRepository("test", testRepo)
+				.complete();
+		Bundle kept = findBundle(TckTestHelper.TBM_SYMBOLIC_NAME);
+
+		Feature replacement = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-keep:1.0", TckTestHelper.TBM_V1_COORDS);
+		runtime.update(original.getID(), replacement)
+				.addRepository("test", testRepo)
+				.withBundleMerge(RuntimeMerges.preferExistingBundles())
+				.complete();
+
+		assertThat(countBundles(TckTestHelper.TBM_SYMBOLIC_NAME))
+				.as("the merge must not produce a second tbm bundle").isOne();
+		assertThat(findBundle(TckTestHelper.TBM_SYMBOLIC_NAME))
+				.as("the higher version that the merge kept must be the same bundle")
+				.isSameAs(kept);
+		BundleAssert.assertThat(kept).isInState(Bundle.ACTIVE);
+	}
+
+	@Disabled("eclipse-osgi-technology/feature-launcher#105")
+	@Test
+	void sameIdUpdate_mergeFailureIsTheCauseAndKeepsTheOriginal() {
+		Feature original = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-fail:1.0", TckTestHelper.TBM_V1_COORDS);
+		runtime.install(original)
+				.addRepository("test", testRepo)
+				.complete();
+		Bundle before = findBundle(TckTestHelper.TBM_SYMBOLIC_NAME);
+
+		Feature replacement = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-fail:1.0", TckTestHelper.TBM_V2_COORDS);
+		FeatureRuntimeException failure = new FeatureRuntimeException(
+				"Merge strategy failure");
+
+		assertThatThrownBy(() -> runtime.update(original.getID(), replacement)
+				.addRepository("test", testRepo)
+				.withBundleMerge((operation, feature, toMerge,
+						installedBundles, existingFeatureBundles) -> {
+					throw failure;
+				})
+				.complete())
+						.isInstanceOf(FeatureRuntimeException.class)
+						.hasCause(failure);
+
+		assertThat(findBundle(TckTestHelper.TBM_SYMBOLIC_NAME))
+				.as("the failed update must leave the original bundle installed")
+				.isSameAs(before);
+		assertThat(runtime.getInstalledFeatures())
+				.as("the failed update must leave the original Feature installed")
+				.anyMatch(f -> f.getFeature().getID().equals(original.getID()));
 	}
 
 	private long countBundles(String symbolicName) {
