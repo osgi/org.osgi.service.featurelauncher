@@ -131,6 +131,51 @@ public class RuntimeBundleMergeBehaviourTest {
 				.contains(featureA.getID(), featureB.getID());
 	}
 
+	@Disabled("eclipse-osgi-technology/feature-launcher#116")
+	@Test
+	void preferExistingBundles_keepsTheHighestOfSeveralInstalledVersions() {
+		// Feature A installs tbm 1.0.0 and feature B tbm 1.1.0 (a higher minor
+		// version is installed as a new bundle), so both are installed.
+		Feature featureA = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-hi-a:1.0", TckTestHelper.TBM_V1_COORDS);
+		runtime.install(featureA)
+				.addRepository("test", testRepo)
+				.withBundleMerge(RuntimeMerges.preferExistingBundles())
+				.complete();
+		Feature featureB = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-hi-b:1.0", TckTestHelper.TBM_V2_COORDS);
+		runtime.install(featureB)
+				.addRepository("test", testRepo)
+				.withBundleMerge(RuntimeMerges.preferExistingBundles())
+				.complete();
+		assertThat(countBundles(TckTestHelper.TBM_SYMBOLIC_NAME))
+				.as("both versions are installed").isEqualTo(2);
+
+		// Feature C asks for a version with the same major version and a minor
+		// version that both installed bundles have. Either would do, and the
+		// strategy must prefer the higher one (160.5.6).
+		Feature featureC = TckTestHelper.createFeatureWithBundles(fs,
+				"test:merge-hi-c:1.0", TckTestHelper.TBM_GROUP + ":"
+						+ TckTestHelper.TBM_ARTIFACT + ":1.0.5");
+		runtime.install(featureC)
+				.addRepository("test", testRepo)
+				.withBundleMerge(RuntimeMerges.preferExistingBundles())
+				.complete();
+
+		assertThat(countBundles(TckTestHelper.TBM_SYMBOLIC_NAME))
+				.as("no third bundle is installed").isEqualTo(2);
+		List<Version> ownedByC = runtime.getInstalledFeatures().stream()
+				.flatMap(f -> f.getInstalledBundles().stream())
+				.filter(ib -> ib.getBundle() != null && TckTestHelper.TBM_SYMBOLIC_NAME
+						.equals(ib.getBundle().getSymbolicName()))
+				.filter(ib -> ib.getOwningFeatures().contains(featureC.getID()))
+				.map(ib -> ib.getBundle().getVersion()).distinct()
+				.collect(java.util.stream.Collectors.toList());
+		assertThat(ownedByC)
+				.as("the feature must own the highest installed version only")
+				.containsExactly(Version.parseVersion(TckTestHelper.TBM_V2));
+	}
+
 	// Section 160.5 (The Feature Update Process): the bundles of the Feature
 	// being replaced are still available while the new bundles are installed,
 	// so they take part in the merge, also when the new Feature has the same

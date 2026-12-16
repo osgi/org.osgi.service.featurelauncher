@@ -95,10 +95,9 @@ public final class RuntimeMerges {
 					.filter(i -> v.getMajor() == i.getBundle()
 							.getVersion()
 							.getMajor())
-					.sorted((a, b) -> a.getBundle()
+					.max((a, b) -> a.getBundle()
 							.getVersion()
-							.compareTo(b.getBundle().getVersion()))
-					.findFirst();
+							.compareTo(b.getBundle().getVersion()));
 
 			if (first.isPresent()) {
 				// Create an identical mapping but include feature as an owner
