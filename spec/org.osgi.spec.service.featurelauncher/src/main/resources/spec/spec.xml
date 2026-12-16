@@ -2067,8 +2067,13 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
           the bundles of the feature.</para>
           
           <para>Once the installation of bundles is complete the Feature Runtime must
-          uninstall any bundles which were identified for removal as part of any 
-          merge processes.</para>
+          persistently stop any bundles which were identified for removal as part of any 
+          merge processes, in the same way as the eligible bundles of an update are stopped, 
+          as described in <xref linkend="service.featurelauncher-runtime.bundle.stop"
+           xrefstyle="hyperlink"/>. These bundles remain installed until the 
+          <xref linkend="service.featurelauncher-runtime.feature.merged.removal"
+           xrefstyle="hyperlink"/> phase, so that a failure of the operation can return
+          them to the state that they had before it.</para>
           
           <para>Until they are uninstalled, a bundle that was identified for removal
           by a merge process must not provide capabilities to the bundles installed
@@ -2076,7 +2081,8 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
           feature, as described in <xref
            linkend="service.featurelauncher-runtime.update.bundle.install"
            xrefstyle="hyperlink"/>, and it may also be accomplished through the use
-          of a Resolver Hook.</para>
+          of a Resolver Hook. The restriction must be enforced until the bundles are uninstalled
+          or the operation fails.</para>
         </section>
         
         <section xml:id="service.featurelauncher-runtime.feature.config.install">
@@ -2181,6 +2187,20 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
           
         </section>
         
+        <section xml:id="service.featurelauncher-runtime.feature.merged.removal">
+          <title>Uninstalling the merged out bundles</title>
+          <para>Once the Feature has been started the Feature Runtime must uninstall the bundles
+          that were identified for removal by a merge process, and that are not owned by the Feature
+          being installed or by any other Feature. This proceeds exactly as described in <xref 
+           linkend="service.featurelauncher-runtime.bundle.removal" xrefstyle="hyperlink"/>.</para>
+          
+          <para>Until the Feature Runtime reaches this phase it must fail by rolling back to the 
+          state before the operation, and the bundles that were persistently stopped as being merged out
+          must be returned to the state that they had before the operation. Once this phase has been
+          reached this failure mode changes, and the Feature Runtime must retain the new Feature, 
+          attempting to continue despite failures.</para>
+        </section>
+        
         <section>
           <title>Failure scenarios</title>
           <para>The following is a non-exhaustive list of possible failure scenarios that
@@ -2229,7 +2249,9 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
           
           <para>In all cases the first exception must be treated as a failure, with the installation process
           halting immediately. The feature must then be removed from the runtime in a similar manner to
-          calling <code>remove</code> for the feature id. Once the feature removal is complete the Feature 
+          calling <code>remove</code> for the feature id, and any bundles that were persistently stopped because
+          a merge process identified them for removal must be returned to the state that they had before the
+          operation, which for a bundle that was started is to be started again. Once the feature removal is complete the Feature 
           Runtime must throw a <code>FeatureRuntimeException</code> that reports the failure, as described 
           in <xref linkend="service.featurelauncher-errors" xrefstyle="hyperlink"/>.</para>
         </section>
