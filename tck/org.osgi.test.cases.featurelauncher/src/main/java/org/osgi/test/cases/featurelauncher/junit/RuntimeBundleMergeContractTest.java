@@ -99,7 +99,7 @@ public class RuntimeBundleMergeContractTest {
 		runtime.install(featureA).addRepository("test", testRepo).complete();
 
 		List<MergeOperationType> operations = new ArrayList<>();
-		List<Feature> features = new ArrayList<>();
+		List<ID> features = new ArrayList<>();
 		List<ID> merged = new ArrayList<>();
 		List<ID> installed = new ArrayList<>();
 		List<ID> existingFeatures = new ArrayList<>();
@@ -110,7 +110,8 @@ public class RuntimeBundleMergeContractTest {
 				.withBundleMerge((operation, feature, toMerge,
 						installedBundles, existingFeatureBundles) -> {
 					operations.add(operation);
-					features.add(feature);
+					// By id: the Runtime may pass a decorated or rebuilt Feature
+					features.add(feature.getID());
 					merged.add(toMerge.getID());
 					installedBundles.stream()
 							.map(InstalledBundle::getBundleId)
@@ -124,7 +125,7 @@ public class RuntimeBundleMergeContractTest {
 				.complete();
 
 		assertThat(operations).containsExactly(MergeOperationType.INSTALL);
-		assertThat(features).containsExactly(featureB);
+		assertThat(features).containsExactly(featureB.getID());
 		assertThat(merged).containsExactly(tbmV1);
 		assertThat(installed)
 				.as("the installed bundle with the same group, artifact, type and classifier")
