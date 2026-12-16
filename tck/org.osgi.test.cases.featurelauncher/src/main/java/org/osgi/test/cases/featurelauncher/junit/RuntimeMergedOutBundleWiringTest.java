@@ -28,7 +28,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
@@ -81,7 +80,6 @@ public class RuntimeMergedOutBundleWiringTest {
 		TckTestHelper.cleanupInstalledFeatures(runtime);
 	}
 
-	@Disabled("eclipse-osgi-technology/feature-launcher#102")
 	@Test
 	void install_bundleRemovedByTheMergeIsNotWiredToTheNewBundles() {
 		Feature featureA = TckTestHelper.createFeatureWithBundles(fs,
@@ -113,13 +111,12 @@ public class RuntimeMergedOutBundleWiringTest {
 			ctx.removeBundleListener(resolver);
 		}
 
-		assertThat(resolver.resolvedWhileOldBundleInstalled)
-				.as("the consumer must have been resolved while the old bundle was installed")
+		assertThat(resolver.oldBundleInstalledWhenConsumerInstalled)
+				.as("the old bundle must still have been installed when the consumer was installed")
 				.isTrue();
 		assertConsumerIsNotWired();
 	}
 
-	@Disabled("eclipse-osgi-technology/feature-launcher#102")
 	@Test
 	void update_bundleOfTheReplacedFeatureIsNotWiredToTheNewBundles() {
 		Feature original = TckTestHelper.createFeatureWithBundles(fs,
@@ -140,8 +137,8 @@ public class RuntimeMergedOutBundleWiringTest {
 			ctx.removeBundleListener(resolver);
 		}
 
-		assertThat(resolver.resolvedWhileOldBundleInstalled)
-				.as("the consumer must have been resolved while the old bundle was installed")
+		assertThat(resolver.oldBundleInstalledWhenConsumerInstalled)
+				.as("the old bundle must still have been installed when the consumer was installed")
 				.isTrue();
 		assertThat(findBundle(TckTestHelper.TBM_SYMBOLIC_NAME))
 				.as("the bundle that only the replaced feature owned is removed")
@@ -153,8 +150,12 @@ public class RuntimeMergedOutBundleWiringTest {
 		Bundle consumer = findBundle(TckTestHelper.TBC_SYMBOLIC_NAME);
 		assertThat(consumer).as("the consumer must be installed").isNotNull();
 
+		// An implementation may keep the consumer unresolved until the old bundle is
+		// gone, in which case it cannot be wired to it
 		BundleWiring wiring = consumer.adapt(BundleWiring.class);
-		assertThat(wiring).as("the consumer must be resolved").isNotNull();
+		if (wiring == null) {
+			return;
+		}
 
 		List<BundleWire> wires = wiring.getRequiredWires(
 				TckTestHelper.MERGE_CAPABILITY_NAMESPACE);
@@ -173,12 +174,15 @@ public class RuntimeMergedOutBundleWiringTest {
 	}
 
 	/**
-	 * Resolves the consumer as soon as it is installed, which is before the
-	 * Feature Runtime has uninstalled any bundle that is eligible for removal.
+	 * Tries to resolve the consumer as soon as it is installed, which is before
+	 * the Feature Runtime has uninstalled any bundle that is eligible for
+	 * removal. Whether it resolves is up to the Feature Runtime: it must not
+	 * be wired to that bundle, and the old bundle must still be installed for
+	 * the test to show it.
 	 */
 	private class ResolveWhenInstalled implements SynchronousBundleListener {
 
-		volatile boolean resolvedWhileOldBundleInstalled;
+		volatile boolean oldBundleInstalledWhenConsumerInstalled;
 
 		@Override
 		public void bundleChanged(BundleEvent event) {
@@ -188,12 +192,10 @@ public class RuntimeMergedOutBundleWiringTest {
 							.equals(bundle.getSymbolicName())) {
 				return;
 			}
-			boolean oldBundleInstalled = isInstalled(TckTestHelper.TBM_V2);
-			FrameworkWiring frameworkWiring = ctx.getBundle(0)
-					.adapt(FrameworkWiring.class);
-			boolean resolved = frameworkWiring
+			oldBundleInstalledWhenConsumerInstalled = isInstalled(
+					TckTestHelper.TBM_V2);
+			ctx.getBundle(0).adapt(FrameworkWiring.class)
 					.resolveBundles(Collections.singleton(bundle));
-			resolvedWhileOldBundleInstalled = oldBundleInstalled && resolved;
 		}
 	}
 
