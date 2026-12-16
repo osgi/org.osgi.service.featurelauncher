@@ -32,7 +32,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.BundleContext;
 import org.osgi.service.cm.Configuration;
@@ -209,7 +208,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation never asks a configuration merge strategy")
 	void install_sharedPid_strategyAskedAndResultUsed() throws Exception {
 		install(feature("test:merge-strategy-a:1.0", TckTestHelper.TB1_COORDS,
 				"a"), null);
@@ -247,7 +245,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation never asks a configuration merge strategy")
 	void install_strategyReturnsNull_configurationDeletedAndNotListed()
 			throws Exception {
 		InstalledFeature a = install(feature("test:merge-strategy-c:1.0",
@@ -265,7 +262,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation never asks a configuration merge strategy")
 	void install_strategyThrows_exceptionIsTheCause() {
 		install(feature("test:merge-strategy-e:1.0", TckTestHelper.TB1_COORDS,
 				"e"), null);
@@ -279,7 +275,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation never asks a configuration merge strategy")
 	void remove_sharedPid_defaultStrategyRestoresTheLatestRemaining()
 			throws Exception {
 		install(feature("test:merge-strategy-g:1.0", TckTestHelper.TB1_COORDS,
@@ -294,7 +289,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation never asks a configuration merge strategy")
 	void update_onlyFeatureDefinesThePid_strategyAskedWithNoOwners()
 			throws Exception {
 		InstalledFeature a = install(feature("test:merge-strategy-i:1.0",
@@ -318,7 +312,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation leaves a configuration that no Feature defined as it is")
 	void install_configurationNotDefinedByAFeature_isReplacedAndKept()
 			throws Exception {
 		ConfigurationAdmin cm = ctx
@@ -375,7 +368,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation never asks a configuration merge strategy")
 	void install_readOnly_strategyAskedAndAChangeIsNotApplied()
 			throws Exception {
 		install(feature("test:merge-strategy-l:1.0", TckTestHelper.TB1_COORDS,
@@ -394,7 +386,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation never asks a configuration merge strategy")
 	void install_readOnly_unchangedResultIsAccepted() throws Exception {
 		install(feature("test:merge-strategy-n:1.0", TckTestHelper.TB1_COORDS,
 				"n"), null);
@@ -412,7 +403,6 @@ public class RuntimeConfigurationMergeTest {
 	}
 
 	@Test
-	@Disabled("The reference implementation never asks a configuration merge strategy")
 	void install_readOnly_strategyThrows_operationFails() throws Exception {
 		install(feature("test:merge-strategy-p:1.0", TckTestHelper.TB1_COORDS,
 				"p"), null);
