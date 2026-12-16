@@ -41,6 +41,7 @@ import org.osgi.service.featurelauncher.runtime.FeatureRuntime;
 import org.osgi.service.featurelauncher.runtime.FeatureRuntimeException;
 import org.osgi.service.featurelauncher.runtime.InstalledBundle;
 import org.osgi.service.featurelauncher.runtime.MergeOperationType;
+import org.osgi.service.featurelauncher.runtime.RuntimeBundleMerge.FeatureBundleDefinition;
 import org.osgi.service.featurelauncher.runtime.RuntimeMerges;
 import org.osgi.test.assertj.bundle.BundleAssert;
 import org.osgi.test.common.annotation.InjectBundleContext;
@@ -150,6 +151,8 @@ public class RuntimeBundleMergeBehaviourTest {
 				"test:merge-same:1.0", TckTestHelper.TBM_V2_COORDS);
 		List<MergeOperationType> operations = new ArrayList<>();
 		List<Bundle> installed = new ArrayList<>();
+		List<ID> owners = new ArrayList<>();
+		List<FeatureBundleDefinition> existing = new ArrayList<>();
 		runtime.update(original.getID(), replacement)
 				.addRepository("test", testRepo)
 				.withBundleMerge((operation, feature, toMerge,
@@ -158,6 +161,9 @@ public class RuntimeBundleMergeBehaviourTest {
 					installedBundles.stream()
 							.map(InstalledBundle::getBundle)
 							.forEach(installed::add);
+					installedBundles.forEach(
+							i -> owners.addAll(i.getOwningFeatures()));
+					existing.addAll(existingFeatureBundles);
 					return RuntimeMerges.preferExistingBundles().mergeBundle(
 							operation, feature, toMerge, installedBundles,
 							existingFeatureBundles);
@@ -170,6 +176,15 @@ public class RuntimeBundleMergeBehaviourTest {
 		assertThat(installed)
 				.as("the bundle being replaced must be among the installed bundles")
 				.contains(replaced);
+		// The Feature being updated has been removed from the owners of its
+		// bundles and from the Feature Bundle Definitions, and it is the only
+		// Feature that had the bundle
+		assertThat(owners)
+				.as("the bundle being replaced must come without owning Features")
+				.isEmpty();
+		assertThat(existing)
+				.as("no other Feature has a bundle in the merge")
+				.isEmpty();
 	}
 
 	@Disabled("eclipse-osgi-technology/feature-launcher#105")
@@ -195,6 +210,17 @@ public class RuntimeBundleMergeBehaviourTest {
 				.as("the higher version that the merge kept must be the same bundle")
 				.isSameAs(kept);
 		BundleAssert.assertThat(kept).isInState(Bundle.ACTIVE);
+		assertThat(runtime.getInstalledFeatures())
+				.as("the Feature must be installed once")
+				.filteredOn(f -> f.getFeature().getID().equals(original.getID()))
+				.hasSize(1);
+		assertThat(runtime.getInstalledFeatures().stream()
+				.filter(f -> f.getFeature().getID().equals(original.getID()))
+				.flatMap(f -> f.getInstalledBundles().stream())
+				.filter(ib -> kept.equals(ib.getBundle()))
+				.flatMap(ib -> ib.getOwningFeatures().stream()))
+						.as("the kept bundle must be owned by the Feature")
+						.containsExactly(original.getID());
 	}
 
 	@Disabled("eclipse-osgi-technology/feature-launcher#105")
