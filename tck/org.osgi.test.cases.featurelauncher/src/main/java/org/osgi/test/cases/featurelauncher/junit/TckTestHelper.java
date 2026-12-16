@@ -101,6 +101,15 @@ final class TckTestHelper {
 	static final String	TBM_V2_COORDS	= TBM_GROUP + ":" + TBM_ARTIFACT + ":"
 			+ TBM_V2;
 
+	// tbc optionally requires the capability that tbm 1.1.0 provides.
+	static final String	TBC_GROUP		= "org.osgi.test.cases.featurelauncher";
+	static final String	TBC_ARTIFACT	= "tbc";
+	static final String	TBC_VERSION		= "1.0.0";
+	static final String	TBC_COORDS		= TBC_GROUP + ":" + TBC_ARTIFACT + ":"
+			+ TBC_VERSION;
+	static final String	TBC_SYMBOLIC_NAME	= TBC_GROUP + "." + TBC_ARTIFACT;
+	static final String	MERGE_CAPABILITY_NAMESPACE	= "org.osgi.test.cases.featurelauncher.merge";
+
 	private TckTestHelper() {
 		// utility class
 	}
@@ -315,6 +324,8 @@ final class TckTestHelper {
 				TBM_V1);
 		copyBundleToMavenLayout(repoDir, "/tbmv2.jar", TBM_GROUP, TBM_ARTIFACT,
 				TBM_V2);
+		copyBundleToMavenLayout(repoDir, "/tbc.jar", TBC_GROUP, TBC_ARTIFACT,
+				TBC_VERSION);
 
 		return repoDir;
 	}

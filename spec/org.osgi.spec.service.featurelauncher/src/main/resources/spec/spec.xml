@@ -2069,6 +2069,14 @@ public Map&lt;String,Object&gt; mergeConfiguration(MergeOperationType operation,
           <para>Once the installation of bundles is complete the Feature Runtime must
           uninstall any bundles which were identified for removal as part of any 
           merge processes.</para>
+          
+          <para>Until they are uninstalled, a bundle that was identified for removal
+          by a merge process must not provide capabilities to the bundles installed
+          by the operation. This is the same restriction that applies when updating a
+          feature, as described in <xref
+           linkend="service.featurelauncher-runtime.update.bundle.install"
+           xrefstyle="hyperlink"/>, and it may also be accomplished through the use
+          of a Resolver Hook.</para>
         </section>
         
         <section xml:id="service.featurelauncher-runtime.feature.config.install">

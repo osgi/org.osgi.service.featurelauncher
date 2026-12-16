@@ -40,7 +40,6 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
@@ -826,7 +825,6 @@ public class RuntimeInstallTest {
 		}
 
 		@Test
-		@Disabled("The reference implementation throws the FeatureRuntimeException of a bundle merge as it is")
 		void install_mergeThrowsFeatureRuntimeException_isTheCauseAndNotThrown() {
 			// 160.2 Reporting errors: the exception of a merge strategy is
 			// always the cause, even if it is a FeatureRuntimeException

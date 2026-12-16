@@ -32,7 +32,6 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.launch.Framework;
@@ -182,7 +181,6 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference builder discards the other variables of the Feature when setVariable is the first change")
 	@DisplayName("160.3.4.1: setVariable replaces one variable and keeps the others")
 	void setVariableChangesOneVariable() throws Exception {
 		String json = json(map("greeting", "\"hello\"", "other", "\"kept\""),
@@ -234,7 +232,6 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference builder accepts a variable value of any type")
 	@DisplayName("160.3.4.1: a variable value of a type that is not allowed is rejected")
 	void invalidVariableTypeIsRejected() throws Exception {
 		launchDecorated(json(), new Seen(), b -> {
@@ -286,7 +283,6 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference builder keeps the original content when it is replaced with nothing")
 	@DisplayName("160.3.4.1: replacing the bundles, configurations, variables and extensions with nothing discards them")
 	void replacingWithNothingDiscardsTheContent() throws Exception {
 		Seen seen = new Seen();
@@ -306,7 +302,6 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference builder adds the extensions that it is given to the original ones")
 	@DisplayName("160.3.4.1: a Feature Decorator can replace the extensions, so the extension handler does not see a removed one")
 	void decoratorReplacesTheExtensions() throws Exception {
 		String json = json(Collections.emptyMap(), Collections.emptyMap(),
@@ -341,7 +336,6 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher gives the original Feature, not the result of the previous decorator or handler, to the next one")
 	@DisplayName("160.4.3.1: each decorator is given the Feature that the previous one returned")
 	void decoratorsAreChained() throws Exception {
 		AtomicReference<Feature> given = new AtomicReference<>();
@@ -359,7 +353,6 @@ public class DecoratorBuilderApiTest extends LauncherApiSupport {
 	}
 
 	@Test
-	@Disabled("The reference launcher gives the original Feature, not the result of the previous decorator or handler, to the next one")
 	@DisplayName("160.4.3.1: each extension handler is given the Feature that the previous one returned")
 	void extensionHandlersAreChained() throws Exception {
 		String json = json(Collections.emptyMap(), Collections.emptyMap(),

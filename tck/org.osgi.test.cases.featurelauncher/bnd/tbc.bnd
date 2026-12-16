@@ -1,0 +1,6 @@
+Bundle-Version: 1.0.0
+Bundle-Name: Feature Launcher Test Bundle C
+Bundle-Description: Optionally requires the capability of tbm 1.1.0, so that its wiring shows which bundle it was resolved against
+-privatepackage: ${p}.tb1.*
+Import-Package: org.osgi.framework, *
+Require-Capability: org.osgi.test.cases.featurelauncher.merge;filter:="(merge=provided)";resolution:=optional
