@@ -92,10 +92,11 @@ public class RuntimeMergedOutBundleWiringTest {
 
 		// The replacement of tbm 1.1.0 is tbm 1.0.0, so the merge removes the
 		// installed bundle. The consumer, tbc, optionally requires the
-		// capability that only tbm 1.1.0 provides.
+		// capability that only tbm 1.1.0 provides. It is listed first, so it
+		// is installed before the bundle that replaces tbm 1.1.0.
 		Feature featureB = TckTestHelper.createFeatureWithBundles(fs,
-				"test:wiring-b:1.0", TckTestHelper.TBM_V1_COORDS,
-				TckTestHelper.TBC_COORDS);
+				"test:wiring-b:1.0", TckTestHelper.TBC_COORDS,
+				TckTestHelper.TBM_V1_COORDS);
 
 		ResolveWhenInstalled resolver = new ResolveWhenInstalled();
 		ctx.addBundleListener(resolver);
