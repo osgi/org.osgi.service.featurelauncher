@@ -419,4 +419,70 @@ public class RuntimeConfigurationMergeTest {
 			readOnly(false);
 		}
 	}
+
+	// --- 160.5: Configurations are replaced with updateIfDifferent ---
+
+	/** The change count of the configuration of the pid */
+	private long changeCount() throws Exception {
+		ConfigurationAdmin cm = ctx
+				.getService(ctx.getServiceReference(ConfigurationAdmin.class));
+		try {
+			return cm.getConfiguration(PID, "?").getChangeCount();
+		} finally {
+			ctx.ungetService(ctx.getServiceReference(ConfigurationAdmin.class));
+		}
+	}
+
+	private void createExternal(String value) throws Exception {
+		ConfigurationAdmin cm = ctx
+				.getService(ctx.getServiceReference(ConfigurationAdmin.class));
+		try {
+			Dictionary<String,Object> original = new Hashtable<>();
+			original.put("key", value);
+			cm.getConfiguration(PID, "?").update(original);
+		} finally {
+			ctx.ungetService(ctx.getServiceReference(ConfigurationAdmin.class));
+		}
+	}
+
+	@Test
+	void install_externalConfigurationWithOtherProperties_isUpdated()
+			throws Exception {
+		createExternal("other");
+		long before = changeCount();
+
+		install(feature("test:update-if-different-b:1.0",
+				TckTestHelper.TB1_COORDS, "different"), null);
+
+		assertThat(properties(PID)).containsEntry("key", "different");
+		assertThat(changeCount()).isGreaterThan(before);
+	}
+
+	@Test
+	void install_mergeResultThatIsTheSame_isNotUpdated() throws Exception {
+		install(feature("test:update-if-different-c:1.0",
+				TckTestHelper.TB1_COORDS, "first"), null);
+		long before = changeCount();
+
+		install(feature("test:update-if-different-d:1.0",
+				TckTestHelper.TB2_COORDS, "second"),
+				(op, f, t, e, d) -> Collections.singletonMap("key", "first"));
+
+		assertThat(properties(PID)).containsEntry("key", "first");
+		assertThat(changeCount()).isEqualTo(before);
+	}
+
+	@Test
+	void install_mergeResultThatIsDifferent_isUpdated() throws Exception {
+		install(feature("test:update-if-different-e:1.0",
+				TckTestHelper.TB1_COORDS, "first"), null);
+		long before = changeCount();
+
+		install(feature("test:update-if-different-f:1.0",
+				TckTestHelper.TB2_COORDS, "second"),
+				(op, f, t, e, d) -> Collections.singletonMap("key", "merged"));
+
+		assertThat(properties(PID)).containsEntry("key", "merged");
+		assertThat(changeCount()).isGreaterThan(before);
+	}
 }
