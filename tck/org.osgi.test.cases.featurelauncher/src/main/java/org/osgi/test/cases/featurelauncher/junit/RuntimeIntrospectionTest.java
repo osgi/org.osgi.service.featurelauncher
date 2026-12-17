@@ -19,9 +19,11 @@
 package org.osgi.test.cases.featurelauncher.junit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.osgi.test.cases.featurelauncher.junit.TckTestHelper.mapOf;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +32,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
@@ -124,6 +127,172 @@ public class RuntimeIntrospectionTest {
 					.filter(f -> !f.isInitialLaunch())
 					.collect(Collectors.toList());
 			assertThat(runtimeFeatures).isEmpty();
+		}
+	}
+
+	// --- 160.5: snapshots are not live views ---
+
+	@Nested
+	class SnapshotIsolation {
+
+		private InstalledBundle findBundle(List<InstalledFeature> features,
+				ID featureId, String artifact) {
+			return features.stream()
+					.filter(f -> featureId.equals(f.getFeature().getID()))
+					.flatMap(f -> f.getInstalledBundles().stream())
+					.filter(ib -> ib.getBundleId().toString().contains(artifact))
+					.findFirst()
+					.orElseThrow(() -> new AssertionError(
+							artifact + " not found in " + featureId));
+		}
+
+		@Test
+		@Disabled("eclipse-osgi-technology/feature-launcher#118")
+		void getAliases_isImmutable() {
+			// 160.5: getAliases() returns an immutable collection
+			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
+					"test:aliases-immutable:1.0", TckTestHelper.TB1_COORDS);
+			InstalledBundle bundle = runtime.install(feature)
+					.addRepository("test", testRepo)
+					.complete()
+					.getInstalledBundles()
+					.get(0);
+
+			Collection<ID> aliases = bundle.getAliases();
+			ID id = bundle.getBundleId();
+			assertThatThrownBy(() -> aliases.add(id))
+					.isInstanceOf(UnsupportedOperationException.class);
+			assertThatThrownBy(() -> aliases.remove(id))
+					.isInstanceOf(UnsupportedOperationException.class);
+			assertThatThrownBy(aliases::clear)
+					.isInstanceOf(UnsupportedOperationException.class);
+			assertThat(bundle.getAliases()).contains(id);
+		}
+
+		@Test
+		@Disabled("eclipse-osgi-technology/feature-launcher#118")
+		void installedBundle_ownersNotChangedByLaterInstall() {
+			// 160.5: an InstalledBundle is a snapshot, it does not follow
+			// later ownership changes
+			Feature first = TckTestHelper.createFeatureWithBundles(fs,
+					"test:snap-owner-1:1.0", TckTestHelper.TB1_COORDS);
+			Feature second = TckTestHelper.createFeatureWithBundles(fs,
+					"test:snap-owner-2:1.0", TckTestHelper.TB1_COORDS);
+
+			runtime.install(first).addRepository("test", testRepo).complete();
+			InstalledBundle before = findBundle(runtime.getInstalledFeatures(),
+					first.getID(), TckTestHelper.TB1_ARTIFACT);
+			assertThat(before.getOwningFeatures()).containsExactly(first.getID());
+
+			runtime.install(second).addRepository("test", testRepo).complete();
+
+			assertThat(before.getOwningFeatures())
+					.as("The earlier snapshot")
+					.containsExactly(first.getID());
+			InstalledBundle after = findBundle(runtime.getInstalledFeatures(),
+					first.getID(), TckTestHelper.TB1_ARTIFACT);
+			assertThat(after.getOwningFeatures())
+					.as("A new snapshot")
+					.containsExactly(first.getID(), second.getID());
+		}
+
+		@Test
+		@Disabled("eclipse-osgi-technology/feature-launcher#118")
+		void installedConfiguration_ownersNotChangedByLaterInstall() {
+			// 160.5: an InstalledConfiguration is a snapshot, it does not
+			// follow later ownership changes
+			Feature first = TckTestHelper.createFeatureWithConfig(fs,
+					"test:snap-cfg-1:1.0", TckTestHelper.TB1_COORDS,
+					"test.snapshot.pid", mapOf("key", "value"));
+			Feature second = TckTestHelper.createFeatureWithConfig(fs,
+					"test:snap-cfg-2:1.0", TckTestHelper.TB2_COORDS,
+					"test.snapshot.pid", mapOf("other", "value"));
+
+			InstalledConfiguration before = runtime.install(first)
+					.addRepository("test", testRepo)
+					.complete()
+					.getInstalledConfigurations()
+					.get(0);
+			assertThat(before.getOwningFeatures()).containsExactly(first.getID());
+
+			runtime.install(second).addRepository("test", testRepo).complete();
+
+			assertThat(before.getOwningFeatures()).containsExactly(first.getID());
+		}
+
+		@Test
+		void getInstalledFeatures_listNotChangedByLaterInstall() {
+			// 160.5: the list is a snapshot of the state when it was requested
+			Feature first = TckTestHelper.createFeatureWithBundles(fs,
+					"test:snap-list-1:1.0", TckTestHelper.TB1_COORDS);
+			Feature second = TckTestHelper.createFeatureWithBundles(fs,
+					"test:snap-list-2:1.0", TckTestHelper.TB2_COORDS);
+
+			runtime.install(first).addRepository("test", testRepo).complete();
+			List<InstalledFeature> snapshot = runtime.getInstalledFeatures();
+			List<ID> idsBefore = ids(snapshot);
+
+			runtime.install(second).addRepository("test", testRepo).complete();
+
+			assertThat(ids(snapshot)).isEqualTo(idsBefore)
+					.doesNotContain(second.getID());
+			assertThat(ids(runtime.getInstalledFeatures()))
+					.contains(first.getID(), second.getID());
+		}
+
+		@Test
+		void getInstalledFeatures_removedFeatureStillDescribedBySnapshot() {
+			// 160.5: a snapshot may become out of date, but it is not altered
+			// when a Feature is removed
+			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
+					"test:snap-remove:1.0", TckTestHelper.TB1_COORDS);
+			runtime.install(feature).addRepository("test", testRepo).complete();
+
+			List<InstalledFeature> snapshot = new ArrayList<>(
+					runtime.getInstalledFeatures());
+			InstalledFeature installed = snapshot.stream()
+					.filter(f -> feature.getID().equals(f.getFeature().getID()))
+					.findFirst()
+					.orElseThrow(() -> new AssertionError("Not installed"));
+			List<ID> bundleIds = installed.getInstalledBundles()
+					.stream()
+					.map(InstalledBundle::getBundleId)
+					.collect(Collectors.toList());
+			assertThat(bundleIds).isNotEmpty();
+
+			runtime.remove(feature.getID());
+
+			assertThat(ids(runtime.getInstalledFeatures()))
+					.doesNotContain(feature.getID());
+			assertThat(installed.getFeature().getID()).isEqualTo(feature.getID());
+			assertThat(installed.getInstalledBundles()
+					.stream()
+					.map(InstalledBundle::getBundleId)
+					.collect(Collectors.toList())).isEqualTo(bundleIds);
+		}
+
+		@Test
+		void getInstalledFeatures_returnedListIsIndependent() {
+			// 160.5: changing a returned list must not change what a later
+			// call returns
+			Feature feature = TckTestHelper.createFeatureWithBundles(fs,
+					"test:snap-independent:1.0", TckTestHelper.TB1_COORDS);
+			runtime.install(feature).addRepository("test", testRepo).complete();
+
+			List<InstalledFeature> first = runtime.getInstalledFeatures();
+			try {
+				first.clear();
+			} catch (UnsupportedOperationException e) {
+				// An immutable list is also a snapshot
+			}
+			assertThat(ids(runtime.getInstalledFeatures()))
+					.contains(feature.getID());
+		}
+
+		private List<ID> ids(List<InstalledFeature> features) {
+			return features.stream()
+					.map(f -> f.getFeature().getID())
+					.collect(Collectors.toList());
 		}
 	}
 
