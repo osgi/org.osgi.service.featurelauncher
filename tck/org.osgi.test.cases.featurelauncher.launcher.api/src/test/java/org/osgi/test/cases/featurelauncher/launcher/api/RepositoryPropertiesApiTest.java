@@ -184,6 +184,25 @@ public class RepositoryPropertiesApiTest {
 		}
 	}
 
+	@Test
+	@DisplayName("160.2.1.3: a remote repository treats an artifact of a kind that is not enabled as one that it does not have")
+	void disabledKindsAreNullOnARemoteRepository() throws Exception {
+		try (TestRepositoryServer server = new TestRepositoryServer(
+				repository)) {
+			ArtifactRepository noSnapshots = factory.createRepository(
+					server.uri(),
+					properties(ARTIFACT_REPOSITORY_SNAPSHOTS_ENABLED, "false"));
+			assertThat(has(noSnapshots, SNAPSHOT)).isFalse();
+			assertThat(has(noSnapshots, RELEASE)).isTrue();
+
+			ArtifactRepository noReleases = factory.createRepository(
+					server.uri(),
+					properties(ARTIFACT_REPOSITORY_RELEASES_ENABLED, "false"));
+			assertThat(has(noReleases, RELEASE)).isFalse();
+			assertThat(has(noReleases, SNAPSHOT)).isTrue();
+		}
+	}
+
 	// Types of values
 
 	@Test
@@ -271,6 +290,19 @@ public class RepositoryPropertiesApiTest {
 		assertThat(has(created, RELEASE)).isTrue();
 	}
 
+	@Test
+	@DisplayName("160.2.1.3: the trust store properties are ignored for a file URI")
+	void trustStoreIsIgnoredForAFileUri() throws Exception {
+		ArtifactRepository created = factory.createRepository(
+				repository.toUri(),
+				properties(ARTIFACT_REPOSITORY_TRUST_STORE,
+						root.resolve("absent.p12").toString(),
+						ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT, "NoSuchType",
+						ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD, "secret"));
+
+		assertThat(has(created, RELEASE)).isTrue();
+	}
+
 	// Credentials
 
 	@Test
@@ -333,6 +365,35 @@ public class RepositoryPropertiesApiTest {
 
 		assertThatThrownBy(() -> created.getArtifact(id(RELEASE)))
 				.isInstanceOf(RuntimeException.class);
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: a server that answers with an error throws an exception and does not return null")
+	void serverErrorThrows() throws Exception {
+		try (TestRepositoryServer server = new TestRepositoryServer(
+				repository)) {
+			server.status = 500;
+			ArtifactRepository created = factory.createRepository(server.uri(),
+					properties());
+
+			assertThatThrownBy(() -> created.getArtifact(id(RELEASE)))
+					.isInstanceOf(RuntimeException.class);
+			assertThat(server.requests).isNotEmpty();
+		}
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: a server that refuses the request for want of credentials throws an exception and does not return null")
+	void refusedCredentialsThrow() throws Exception {
+		try (TestRepositoryServer server = new TestRepositoryServer(
+				repository)) {
+			server.challenge = true;
+			ArtifactRepository created = factory.createRepository(server.uri(),
+					properties());
+
+			assertThatThrownBy(() -> created.getArtifact(id(RELEASE)))
+					.isInstanceOf(RuntimeException.class);
+		}
 	}
 
 	// Trust store
@@ -445,5 +506,39 @@ public class RepositoryPropertiesApiTest {
 				IllegalArgumentException.class).as(name)
 						.isThrownBy(() -> factory.createRepository(https,
 								properties)));
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: a trust store in the JKS format is used with its password")
+	void jksTrustStoreWithItsPassword() throws Exception {
+		TestCertificates certificates = new TestCertificates(
+				root.resolve("certificates"));
+		try (TestRepositoryServer server = new TestRepositoryServer(repository,
+				certificates)) {
+			ArtifactRepository created = factory.createRepository(server.uri(),
+					properties(ARTIFACT_REPOSITORY_TRUST_STORE,
+							certificates.jksTrustStore.toString(),
+							ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT, "JKS",
+							ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD,
+							TestCertificates.PASSWORD));
+
+			assertThat(has(created, RELEASE)).isTrue();
+		}
+	}
+
+	@Test
+	@DisplayName("160.2.1.3: a password that is wrong for a JKS trust store is rejected when the repository is created")
+	void jksTrustStoreWithAWrongPasswordIsRejected() throws Exception {
+		TestCertificates certificates = new TestCertificates(
+				root.resolve("certificates"));
+
+		assertThatExceptionOfType(IllegalArgumentException.class)
+				.isThrownBy(() -> factory.createRepository(
+						URI.create("https://localhost:1/"),
+						properties(ARTIFACT_REPOSITORY_TRUST_STORE,
+								certificates.jksTrustStore.toString(),
+								ARTIFACT_REPOSITORY_TRUST_STORE_FORMAT, "JKS",
+								ARTIFACT_REPOSITORY_TRUST_STORE_PASSWORD,
+								"wrong")));
 	}
 }
