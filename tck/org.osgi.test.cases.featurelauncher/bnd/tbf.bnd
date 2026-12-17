@@ -1,0 +1,6 @@
+Bundle-Version: 1.0.0
+Bundle-Name: Feature Launcher Test Bundle F
+Bundle-Description: Fragment of tb1, which the Feature Runtime must not start
+Fragment-Host: ${p}.tb1
+-resourceonly: true
+-includeresource: OSGI-INF/tbf.txt;literal='fragment of tb1'

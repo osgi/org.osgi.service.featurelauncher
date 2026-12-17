@@ -17,6 +17,7 @@ Require-Capability: \
 # tb1-3: minimal no-op bundles. tb4: fails on start. tb5: cannot resolve. tbmv1/tbmv2: same symbolic
 # name at versions 1.0.0/1.1.0 for bundle-merge tests, tbmv2 also provides a capability.
 # tbc: optionally requires that capability, to show what it was wired to.
+# tbf: a fragment of tb1.
 -includeresource					= \
 	tb1.jar, \
 	tb2.jar, \
@@ -25,7 +26,8 @@ Require-Capability: \
 	tb5.jar, \
 	tbmv1.jar, \
 	tbmv2.jar, \
-	tbc.jar
+	tbc.jar, \
+	tbf.jar
 
 
 
