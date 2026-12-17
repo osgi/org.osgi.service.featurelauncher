@@ -43,7 +43,7 @@ import com.sun.net.httpserver.HttpsServer;
  * the Maven layout, to test a remote Artifact Repository. It answers 200 with
  * the file, or 404 if there is no such file, and records the requests and the
  * credentials that they carry. It can require credentials, with a challenge for
- * basic authentication.
+ * basic authentication, or answer every request with a given status.
  */
 final class TestRepositoryServer implements AutoCloseable {
 
@@ -55,6 +55,8 @@ final class TestRepositoryServer implements AutoCloseable {
 	final List<String>			authorizations	= new CopyOnWriteArrayList<>();
 	/** True to answer 401 to a request that has no Authorization header */
 	volatile boolean			challenge;
+	/** A status to answer to every request, or 0 to answer as usual */
+	volatile int				status;
 
 	/** A server for plain HTTP */
 	TestRepositoryServer(Path repository) throws Exception {
@@ -96,6 +98,10 @@ final class TestRepositoryServer implements AutoCloseable {
 			String authorization = exchange.getRequestHeaders()
 					.getFirst("Authorization");
 			authorizations.add(authorization == null ? "none" : authorization);
+			if (status != 0) {
+				exchange.sendResponseHeaders(status, -1);
+				return;
+			}
 			if (challenge && authorization == null) {
 				exchange.getResponseHeaders().add("WWW-Authenticate",
 						"Basic realm=\"tck\"");
